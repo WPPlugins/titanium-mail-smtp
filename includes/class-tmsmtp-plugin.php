@@ -21,6 +21,7 @@ final class TMSMTP_Plugin {
 
 	private function __construct() {
 		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
+		add_action( 'admin_head', array( $this, 'hide_more_plugins_submenu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'print_upgrade_menu_css' ) );
 		add_action( 'wp_ajax_tmsmtp_get_freemius_pricing', array( $this, 'ajax_get_freemius_pricing' ) );
@@ -1072,8 +1073,29 @@ final class TMSMTP_Plugin {
 			'titanium-mail-smtp-pro',
 			array( $this, 'render_pro_admin' )
 		);
+		add_submenu_page(
+			'titanium-mail-smtp',
+			__( 'More Plugins', 'titanium-mail-smtp' ),
+			__( 'More Plugins', 'titanium-mail-smtp' ),
+			'manage_options',
+			'titanium-mail-smtp-more-plugins-settings',
+			array( $this, 'render_more_plugins_settings_admin' )
+		);
+		add_submenu_page(
+			'titanium-mail-smtp',
+			__( 'More Plugins', 'titanium-mail-smtp' ),
+			__( 'More Plugins', 'titanium-mail-smtp' ),
+			'manage_options',
+			'titanium-mail-smtp-more-plugins-tools',
+			array( $this, 'render_more_plugins_tools_admin' )
+		);
 
 		remove_submenu_page( 'titanium-mail-smtp', 'titanium-mail-smtp' );
+	}
+
+	public function hide_more_plugins_submenu() {
+		remove_submenu_page( 'titanium-mail-smtp', 'titanium-mail-smtp-more-plugins-settings' );
+		remove_submenu_page( 'titanium-mail-smtp', 'titanium-mail-smtp-more-plugins-tools' );
 	}
 
 	public function process_save() {
@@ -1307,6 +1329,74 @@ final class TMSMTP_Plugin {
 		$this->render_admin_shell( 'tools' );
 	}
 
+	public function render_more_plugins_settings_admin() {
+		$this->render_more_plugins_admin( 'settings' );
+	}
+
+	public function render_more_plugins_tools_admin() {
+		$this->render_more_plugins_admin( 'tools' );
+	}
+
+	private function render_more_plugins_admin( $section ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$section = 'tools' === $section ? 'tools' : 'settings';
+		if ( 'tools' === $section ) {
+			$page_slug = 'titanium-mail-smtp-tools';
+			$tabs      = array( 'test-email' => __( 'Test Email', 'titanium-mail-smtp' ) );
+			if ( $this->premium_available() ) {
+				$tabs['dns-check'] = __( 'DNS', 'titanium-mail-smtp' );
+			}
+			$tabs['email-log']    = __( 'Email Log', 'titanium-mail-smtp' );
+			$tabs['more-plugins'] = __( 'More Plugins', 'titanium-mail-smtp' );
+			$more_plugins_slug    = 'titanium-mail-smtp-more-plugins-tools';
+		} else {
+			$page_slug = 'titanium-mail-smtp-settings';
+			$tabs      = array(
+				'connections'  => __( 'Connections', 'titanium-mail-smtp' ),
+				'routing'      => __( 'Smart Routing', 'titanium-mail-smtp' ),
+				'alerts'       => __( 'Alerts', 'titanium-mail-smtp' ),
+				'reports'      => __( 'Reports', 'titanium-mail-smtp' ),
+				'misc'         => __( 'Misc', 'titanium-mail-smtp' ),
+				'more-plugins' => __( 'More Plugins', 'titanium-mail-smtp' ),
+			);
+			$more_plugins_slug = 'titanium-mail-smtp-more-plugins-settings';
+		}
+
+		echo '<div class="wrap tmsmtp-wrap tilm-wrap is-more-plugins">';
+		echo '<h1 class="screen-reader-text">' . esc_html__( 'More Plugins', 'titanium-mail-smtp' ) . '</h1>';
+
+		$this->render_suite_header( true );
+
+		echo '<div class="tmsmtp-tab-nav">';
+		foreach ( $tabs as $key => $label ) {
+			$url = 'more-plugins' === $key
+				? admin_url( 'admin.php?page=' . $more_plugins_slug )
+				: add_query_arg( array( 'page' => $page_slug, 'tab' => $key ), admin_url( 'admin.php' ) );
+			echo '<a class="tmsmtp-tab-link ' . ( 'more-plugins' === $key ? 'is-active' : '' ) . '" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '</div>';
+
+		echo '<div class="tilm-page-shell">';
+		$more_plugins = new TMSMTP_More_Plugins();
+		$more_plugins->render();
+		echo '</div></div>';
+	}
+
+	private function render_suite_header( $allow_page_dark_mode = true ) {
+		Titanium_Suite_Header::render(
+			array(
+				'title'            => __( 'Mail SMTP', 'titanium-mail-smtp' ),
+				'edition'          => $this->premium_available() ? __( 'Pro', 'titanium-mail-smtp' ) : __( 'Free', 'titanium-mail-smtp' ),
+				'version'          => TMSMTP_VERSION,
+				'storage_key'      => 'titaniumSuiteDarkMode',
+				'extra_dark_class' => $allow_page_dark_mode ? 'tmsmtp-admin-dark' : '',
+			)
+		);
+	}
+
 	private function render_admin_shell( $section ) {
 		if ( ! current_user_can( 'manage_options' ) ) { return; }
 		$s = $this->settings();
@@ -1334,11 +1424,19 @@ final class TMSMTP_Plugin {
 		$requested_tab = filter_input( INPUT_GET, 'tab', FILTER_SANITIZE_SPECIAL_CHARS );
 		$tab = $requested_tab ? sanitize_key( $requested_tab ) : $default_tab;
 		if ( ! isset( $tabs[ $tab ] ) ) { $tab = $default_tab; }
+		if ( 'more-plugins' === $tab ) { $tab = $default_tab; }
 
 		echo '<div class="wrap tmsmtp-wrap"><h1 class="screen-reader-text tmsmtp-admin-heading">' . esc_html__( 'Titanium Mail SMTP', 'titanium-mail-smtp' ) . '</h1>';
-		echo '<div class="tmsmtp-compact-header"><div class="tmsmtp-compact-title"><span class="tmsmtp-wordmark">Titanium</span><strong>Mail SMTP</strong><span class="tmsmtp-tagline">' . esc_html__( 'Two connections with visual AND/OR email routing included in Free.', 'titanium-mail-smtp' ) . '</span></div><div class="tmsmtp-header-tools"><label class="tmsmtp-dark-toggle"><input type="checkbox" class="tmsmtp-dark-toggle-input"><span class="tmsmtp-dark-toggle-ui"><i></i></span><em>' . esc_html__( 'Dark mode', 'titanium-mail-smtp' ) . '</em></label><div class="tmsmtp-header-version">' . esc_html( $this->premium_available() ? __( 'Pro', 'titanium-mail-smtp' ) : __( 'Free', 'titanium-mail-smtp' ) ) . ' v' . esc_html( TMSMTP_VERSION ) . '</div></div></div><div class="tmsmtp-tab-nav">';
+		$this->render_suite_header( true );
+		echo '<div class="tmsmtp-tab-nav">';
+		$more_plugins_slug = 'tools' === $section
+			? 'titanium-mail-smtp-more-plugins-tools'
+			: 'titanium-mail-smtp-more-plugins-settings';
 		foreach ( $tabs as $key => $label ) {
-			echo '<a class="tmsmtp-tab-link ' . ( $key === $tab ? 'is-active' : '' ) . '" href="' . esc_url( add_query_arg( array( 'page' => $page_slug, 'tab' => $key ), admin_url( 'admin.php' ) ) ) . '">' . esc_html( $label ) . '</a>';
+			$url = 'more-plugins' === $key
+				? admin_url( 'admin.php?page=' . $more_plugins_slug )
+				: add_query_arg( array( 'page' => $page_slug, 'tab' => $key ), admin_url( 'admin.php' ) );
+			echo '<a class="tmsmtp-tab-link ' . ( $key === $tab ? 'is-active' : '' ) . '" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
 		}
 		echo '</div><div class="tmsmtp-page-shell">';
 
@@ -1420,8 +1518,27 @@ final class TMSMTP_Plugin {
 
 	public function enqueue_admin_assets( $hook ) {
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$plugin_pages = array( 'titanium-mail-smtp', 'titanium-mail-smtp-settings', 'titanium-mail-smtp-tools', 'titanium-mail-smtp-pro' );
+		$plugin_pages = array( 'titanium-mail-smtp', 'titanium-mail-smtp-settings', 'titanium-mail-smtp-tools', 'titanium-mail-smtp-pro', 'titanium-mail-smtp-more-plugins-settings', 'titanium-mail-smtp-more-plugins-tools' );
 		if ( ! in_array( $page, $plugin_pages, true ) ) {
+			return;
+		}
+
+		$is_more_plugins_page = in_array( $page, array( 'titanium-mail-smtp-more-plugins-settings', 'titanium-mail-smtp-more-plugins-tools' ), true );
+		if ( $is_more_plugins_page ) {
+			$more_plugins_css = TMSMTP_DIR . 'assets/more-plugins.css';
+			wp_enqueue_style( 'tmsmtp-admin', TMSMTP_URL . 'assets/admin.css', array(), TMSMTP_VERSION );
+			wp_enqueue_style(
+				'tmsmtp-more-plugins',
+				TMSMTP_URL . 'assets/more-plugins.css',
+				array( 'tmsmtp-admin' ),
+				file_exists( $more_plugins_css ) ? (string) filemtime( $more_plugins_css ) : TMSMTP_VERSION
+			);
+			Titanium_Suite_Header::enqueue_assets(
+				array(
+					'storage_key'      => 'titaniumSuiteDarkMode',
+					'extra_dark_class' => 'tmsmtp-admin-dark',
+				)
+			);
 			return;
 		}
 
@@ -1434,11 +1551,11 @@ final class TMSMTP_Plugin {
 		$admin_style_dependencies = $is_upgrade_page ? array( 'tmsmtp-pricing' ) : array();
 		wp_enqueue_style( 'tmsmtp-admin', TMSMTP_URL . 'assets/admin.css', $admin_style_dependencies, TMSMTP_VERSION );
 
-		wp_enqueue_script( 'tmsmtp-admin-head', TMSMTP_URL . 'assets/admin-head.js', array(), TMSMTP_VERSION, false );
-		wp_localize_script(
-			'tmsmtp-admin-head',
-			'tmsmtpAdminHead',
-			array( 'forceLight' => $is_upgrade_page )
+		Titanium_Suite_Header::enqueue_assets(
+			array(
+				'storage_key'      => 'titaniumSuiteDarkMode',
+				'extra_dark_class' => $is_upgrade_page ? '' : 'tmsmtp-admin-dark',
+			)
 		);
 		wp_enqueue_script( 'tmsmtp-admin', TMSMTP_URL . 'assets/admin.js', array(), TMSMTP_VERSION, true );
 		wp_localize_script(
@@ -1942,7 +2059,7 @@ final class TMSMTP_Plugin {
 		$account_url     = admin_url( 'admin.php?page=titanium-mail-smtp-account' );
 		$pricing_enabled = $this->is_pricing_load_authorized();
 		echo '<div class="wrap tmsmtp-wrap tmsmtp-upgrade-wrap tmsmtp-admin-page tmsmtp-pro-page--premium"><h1 class="screen-reader-text">' . esc_html__( 'Titanium Mail SMTP Pro', 'titanium-mail-smtp' ) . '</h1>';
-		echo '<div class="tmsmtp-compact-header"><div class="tmsmtp-compact-title"><span class="tmsmtp-wordmark">Titanium</span><strong>' . esc_html__( 'Upgrade to Pro', 'titanium-mail-smtp' ) . '</strong><span class="tmsmtp-tagline">' . esc_html__( 'Free includes two connections and visual AND/OR routing. Pro adds unlimited connections, failover, retries, logs and reports.', 'titanium-mail-smtp' ) . '</span></div><div class="tmsmtp-header-tools"><div class="tmsmtp-header-version">' . esc_html( $this->premium_available() ? __( 'Pro', 'titanium-mail-smtp' ) : __( 'Free', 'titanium-mail-smtp' ) ) . ' v' . esc_html( TMSMTP_VERSION ) . '</div></div></div>';
+		$this->render_suite_header( false );
 		echo '<div class="tmsmtp-pro-page">';
 
 		echo '<section class="tmsmtp-pro-section tmsmtp-comparison-section"><div class="tmsmtp-pro-section-header tmsmtp-section-header-centered"><span class="tmsmtp-section-eyebrow">' . esc_html__( 'Compare plans', 'titanium-mail-smtp' ) . '</span></div><div class="tmsmtp-plan-compare-wrap"><table class="widefat tmsmtp-plan-compare-table"><thead><tr><th class="tmsmtp-plan-compare-empty" aria-hidden="true"></th><th class="tmsmtp-plan-compare-heading tmsmtp-plan-compare-heading--free">' . esc_html__( 'Free', 'titanium-mail-smtp' ) . '</th><th class="tmsmtp-plan-compare-heading tmsmtp-plan-compare-heading--pro">' . esc_html__( 'Pro', 'titanium-mail-smtp' ) . '</th></tr></thead><tbody>';
@@ -2144,52 +2261,7 @@ final class TMSMTP_Plugin {
 	}
 
 	private function render_more_plugins() {
-		$base = plugin_dir_url( dirname( __FILE__ ) ) . 'assets/more-plugins/';
-		$plugins = array(
-			array(
-				'image' => 'advanced-user-roles.png',
-				'kicker' => __( 'Roles, permissions & access control', 'titanium-mail-smtp' ),
-				'title' => __( 'Titanium Advanced User Roles', 'titanium-mail-smtp' ),
-				'description' => __( 'A complete role and capability manager for WordPress. Create, clone, rename and compare roles, edit capabilities visually, allow multiple roles per user, control admin toolbar and dashboard access, hide admin menu items by role, block direct access to hidden admin pages, and manage frontend content visibility with role/login rules and shortcodes.', 'titanium-mail-smtp' ),
-				'highlights' => array( __( 'Clean dashboard for roles, users, capabilities, access rules and settings.', 'titanium-mail-smtp' ), __( 'Useful for membership sites, client portals, editorial teams and custom workflows.', 'titanium-mail-smtp' ) ),
-				'badges' => array( __( 'Visual capability editor', 'titanium-mail-smtp' ), __( 'Create, clone & compare roles', 'titanium-mail-smtp' ), __( 'Multiple roles per user', 'titanium-mail-smtp' ), __( 'Admin menu restrictions', 'titanium-mail-smtp' ), __( 'Frontend content control', 'titanium-mail-smtp' ) ),
-				'url' => 'https://wordpress.org/plugins/titanium-advanced-user-roles/',
-			),
-			array(
-				'image' => 'advanced-menu-rules.png',
-				'kicker' => __( 'Smart server-side menu visibility', 'titanium-mail-smtp' ),
-				'title' => __( 'Titanium Advanced Menu Rules', 'titanium-mail-smtp' ),
-				'description' => __( 'Turn normal WordPress menus into smart navigation without replacing your theme menu system. Show or hide menu items by logged-in status, logged-out visitors, user roles, selected pages, selected posts and membership-aware conditions. Hidden menu items are removed before the menu HTML is printed, instead of being hidden with CSS.', 'titanium-mail-smtp' ),
-				'highlights' => array( __( 'Works inside the standard WordPress menu editor.', 'titanium-mail-smtp' ), __( 'Great for member areas, account links, dashboards, downloads and cleaner navigation.', 'titanium-mail-smtp' ) ),
-				'badges' => array( __( 'Logged-in / logged-out rules', 'titanium-mail-smtp' ), __( 'Role is / role is not logic', 'titanium-mail-smtp' ), __( 'Page and post targeting', 'titanium-mail-smtp' ), __( 'Server-side menu filtering', 'titanium-mail-smtp' ), __( 'Menu diagnostics', 'titanium-mail-smtp' ) ),
-				'url' => 'https://wordpress.org/plugins/titanium-advanced-menu-rules/',
-			),
-			array(
-				'image' => 'titanium-webp-optimizer.png',
-				'kicker' => __( 'Unlimited modern image optimization', 'titanium-mail-smtp' ),
-				'title' => __( 'Titanium Unlimited WebP Optimizer', 'titanium-mail-smtp' ),
-				'description' => __( 'Convert uploaded and existing WordPress images to modern WebP without artificial image limits. Optimize media in bulk, preserve original files, review conversion status and storage savings, and deliver smaller images through your existing WordPress content. The Pro edition adds AVIF and advanced scanning and rewrite tools.', 'titanium-mail-smtp' ),
-				'highlights' => array( __( 'Unlimited WebP conversion with no per-image credits.', 'titanium-mail-smtp' ), __( 'Useful for media libraries, galleries, WooCommerce and image-heavy websites.', 'titanium-mail-smtp' ) ),
-				'badges' => array( __( 'Upload conversion', 'titanium-mail-smtp' ), __( 'Bulk optimizer', 'titanium-mail-smtp' ), __( 'Original file safety', 'titanium-mail-smtp' ), __( 'WebP delivery', 'titanium-mail-smtp' ), __( 'Clear statistics', 'titanium-mail-smtp' ) ),
-				'url' => 'https://wordpress.org/plugins/titanium-webp-optimizer/',
-			),
-		);
-
-		echo '<div class="tmsmtp-more-plugins-grid">';
-		foreach ( $plugins as $plugin ) {
-			echo '<article class="tmsmtp-more-plugin-card">';
-			echo '<div class="tmsmtp-more-plugin-visual" aria-hidden="true"><span class="tmsmtp-more-plugin-glow tmsmtp-more-plugin-glow-one"></span><span class="tmsmtp-more-plugin-glow tmsmtp-more-plugin-glow-two"></span><img src="' . esc_url( $base . $plugin['image'] ) . '" alt="" loading="lazy" decoding="async"></div>';
-			echo '<div class="tmsmtp-more-plugin-content">';
-			echo '<span class="tmsmtp-more-plugins-kicker">' . esc_html( $plugin['kicker'] ) . '</span>';
-			echo '<h2>' . esc_html( $plugin['title'] ) . '</h2>';
-			echo '<p class="tmsmtp-more-plugin-description">' . esc_html( $plugin['description'] ) . '</p>';
-			echo '<ul class="tmsmtp-more-plugin-highlights">';
-			foreach ( $plugin['highlights'] as $highlight ) echo '<li>' . esc_html( $highlight ) . '</li>';
-			echo '</ul><div class="tmsmtp-more-plugin-badges" aria-label="' . esc_attr__( 'Plugin highlights', 'titanium-mail-smtp' ) . '">';
-			foreach ( $plugin['badges'] as $badge ) echo '<span>' . esc_html( $badge ) . '</span>';
-			echo '</div><div class="tmsmtp-more-plugin-actions"><a class="button tmsmtp-btn" href="' . esc_url( $plugin['url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'View on WordPress.org', 'titanium-mail-smtp' ) . '</a></div>';
-			echo '</div></article>';
-		}
-		echo '</div>';
+		$more_plugins = new TMSMTP_More_Plugins();
+		$more_plugins->render();
 	}
 }

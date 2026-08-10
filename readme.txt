@@ -2,9 +2,9 @@
 Contributors: aplugins
 Tags: smtp, email routing, smart routing, postmark, amazon ses
 Requires at least: 6.5
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -172,6 +172,9 @@ Data sent to external services is described in the External services section abo
 9. Test Email tool for sending a message directly through any configured primary or additional connection.
 
 == Changelog ==
+
+= 1.0.1 =
+* Confirmed compatibility with WordPress 7.1.
 
 = 1.0.0 =
 * Initial release.

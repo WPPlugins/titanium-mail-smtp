@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Titanium Mail SMTP 1.0.0\n"
+"Project-Id-Version: Titanium Mail SMTP 1.0.1\n"
 "Report-Msgid-Bugs-To: https://adminplugins.com/\n"
 "POT-Creation-Date: 2026-07-21 22:11+0000\n"
 "MIME-Version: 1.0\n"
@@ -1342,4 +1342,140 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1992
 msgid "wp-config.php credential constants"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:29
+msgid "AdminPlugins Titanium Suite"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:32
+msgid "Next-generation"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:33
+msgid "WordPress"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:34
+msgid "plugins for real admin work."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:36
+msgid "Focused Free tools with clean workflows, plus practical Pro upgrades for serious websites."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:84
+msgid "View Plugin"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:104
+msgid "Roles, permissions and access"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:105
+msgid "Titanium User Role Manager, Capabilities & Access Control"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:106
+msgid "Create, clone, rename and compare roles, edit capabilities visually, allow multiple roles per user and control WordPress admin and frontend access from one focused interface."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:109
+msgid "Create, clone and compare roles"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:113
+msgid "Role backups and restore"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:120
+msgid "Protected files and links"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:121
+msgid "Titanium Secure Downloads & Link Redirects"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:122
+msgid "Create controlled download and redirect items with protected links, flexible access tools, professional buttons and detailed usage visibility."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:124
+msgid "Protected download links"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:125
+msgid "Password access"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:126
+msgid "Download limits and expiry"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:127
+msgid "Detailed download logs"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:128
+msgid "Files and redirects"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:129
+msgid "Elementor Wrapper Link"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:136
+msgid "Smart menu visibility"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:137
+msgid "Titanium Nav Menu Roles & Visibility Rules"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:138
+msgid "Turn normal WordPress menus into smart navigation with server-side visibility rules for visitors, roles, pages, posts and membership workflows."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:141
+msgid "WordPress role targeting"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:143
+msgid "Server-side filtering"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:144
+msgid "Membership plugin rules"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:145
+msgid "Linked page protection"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:152
+msgid "Modern image optimization"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:154
+msgid "Convert new and existing WordPress images to WebP without image limits, keep original files safe, optimize in bulk and track conversion results and storage savings from one clean interface."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:156
+msgid "Automatic upload conversion"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:157
+msgid "Unlimited bulk optimizer"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:158
+msgid "Original file protection"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:160
+msgid "Storage savings"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:161
+msgid "AVIF tools in Pro"
 msgstr ""

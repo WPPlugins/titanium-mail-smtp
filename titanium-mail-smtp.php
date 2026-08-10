@@ -3,13 +3,13 @@
  * Plugin Name: Titanium Mail SMTP
  * Plugin URI:  https://adminplugins.com/mail-smtp/
  * Description: Rule-based WordPress email delivery with two connections and visual AND/OR Smart Routing.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: AdminPlugins
  * Author URI: https://adminplugins.com/
  * Text Domain: titanium-mail-smtp
  * Domain Path: /languages
  * Requires at least: 6.5
- * Tested up to: 7.0
+ * Tested up to: 7.1
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -29,7 +29,7 @@ if ( defined( 'TMSMTP_FILE' ) ) {
 	return;
 }
 
-define( 'TMSMTP_VERSION', '1.0.0' );
+define( 'TMSMTP_VERSION', '1.0.1' );
 define( 'TMSMTP_FILE', __FILE__ );
 define( 'TMSMTP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TMSMTP_URL', plugin_dir_url( __FILE__ ) );
@@ -152,6 +152,8 @@ if ( function_exists( 'tmsmtp_fs' ) ) {
 	tmsmtp_fs()->add_filter( 'is_pricing_page_visible', 'tmsmtp_fs_hide_default_pricing_page' );
 }
 
+require_once TMSMTP_DIR . 'includes/titanium-suite-header/titanium-suite-header.php';
+require_once TMSMTP_DIR . 'includes/class-tmsmtp-more-plugins.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-api-mailers.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-plugin.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-free-routing.php';
