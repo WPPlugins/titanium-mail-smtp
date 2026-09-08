@@ -27,6 +27,7 @@ final class TMSMTP_Plugin {
 		add_action( 'wp_ajax_tmsmtp_get_freemius_pricing', array( $this, 'ajax_get_freemius_pricing' ) );
 		add_action( 'admin_init', array( __CLASS__, 'migrate_wp_mail_smtp' ), 5 );
 		add_action( 'admin_init', array( $this, 'handle_pricing_consent' ) );
+		add_action( 'admin_init', array( __CLASS__, 'add_privacy_policy_content' ), 20 );
 		add_action( 'admin_post_tmsmtp_save', array( $this, 'process_save' ) );
 		add_action( 'admin_post_tmsmtp_test', array( $this, 'process_test' ) );
 		add_filter( 'wp_mail', array( $this, 'capture_mail' ), PHP_INT_MAX );
@@ -36,6 +37,15 @@ final class TMSMTP_Plugin {
 		add_filter( 'wp_mail_from_name', array( $this, 'filter_default_from_name' ), PHP_INT_MAX ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 		add_action( 'phpmailer_init', array( $this, 'configure_smtp' ), PHP_INT_MAX );
 		add_action( 'wp_mail_failed', array( $this, 'mail_failed' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+	}
+
+	public static function add_privacy_policy_content() {
+		if ( defined( 'TMSMTP_PRO_BUILD' ) || ! function_exists( 'wp_add_privacy_policy_content' ) ) {
+			return;
+		}
+
+		$content = '<p>' . esc_html__( 'Titanium Mail SMTP routes WordPress email through the delivery service selected and configured by an administrator. Depending on the selected provider, sender and recipient addresses, subject, message content, headers, attachments and provider authentication data can be transmitted to Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Gmail / Google Workspace, Microsoft 365 / Outlook, or the configured SMTP server. Gmail and Microsoft OAuth credentials and tokens are stored locally in WordPress so the site can refresh access and send mail. Microsoft OAuth requests Mail.Send and Mail.ReadWrite; the plugin uses Mail.ReadWrite to create temporary outgoing drafts and attach files through Microsoft Graph when the message cannot use the small direct-send path, and it does not intentionally read existing mailbox messages. An administrator-triggered Google Disconnect also sends the saved Google OAuth token to Google\'s revocation endpoint before local tokens are removed. The Free version does not intentionally keep a persistent full copy of normal sent email after delivery. See the plugin readme External services section for the circumstances, service links, terms and privacy policies.', 'titanium-mail-smtp' ) . '</p>';
+		wp_add_privacy_policy_content( __( 'Titanium Mail SMTP', 'titanium-mail-smtp' ), $content );
 	}
 
 	public static function activate() {
@@ -83,7 +93,9 @@ final class TMSMTP_Plugin {
 			'connection' => array(
 				'name' => 'Primary Connection', 'mailer' => 'default',
 				'from_email' => get_option( 'admin_email' ), 'from_name' => get_bloginfo( 'name' ),
-				'force_from_email' => 1, 'force_from_name' => 1,
+				'force_from_email' => 1, 'force_from_name' => 1, 'return_path' => '',
+				'gmail_client_id' => '', 'gmail_client_secret' => '', 'gmail_access_token' => '', 'gmail_refresh_token' => '', 'gmail_expires' => 0, 'gmail_connected_at' => 0,
+				'microsoft_client_id' => '', 'microsoft_client_secret' => '', 'microsoft_access_token' => '', 'microsoft_refresh_token' => '', 'microsoft_expires' => 0, 'microsoft_connected_at' => 0, 'microsoft_tenant' => 'common',
 				'postmark_token' => '', 'message_stream' => 'outbound',
 				'sendgrid_api_key' => '', 'mailgun_api_key' => '', 'mailgun_domain' => '', 'mailgun_region' => 'US',
 				'brevo_api_key' => '', 'ses_access_key' => '', 'ses_secret_key' => '', 'ses_session_token' => '', 'ses_region' => 'us-east-1',
@@ -115,10 +127,11 @@ final class TMSMTP_Plugin {
 		$scalar     = static function ( $value, $fallback = '' ) {
 			return is_scalar( $value ) ? (string) $value : (string) $fallback;
 		};
-		$allowed_mailers = array( 'default', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
+		$allowed_mailers = array( 'default', 'gmail', 'microsoft', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
 		$mailer          = sanitize_key( $scalar( $connection['mailer'] ?? '', 'default' ) );
 		$encryption      = sanitize_key( $scalar( $connection['smtp_encryption'] ?? '', 'tls' ) );
 		$region          = strtoupper( $scalar( $connection['mailgun_region'] ?? '', 'US' ) );
+		$tenant          = TMSMTP_OAuth::normalize_tenant( $connection['microsoft_tenant'] ?? 'common' );
 
 		$normalized = array(
 			'name'              => sanitize_text_field( $scalar( $connection['name'] ?? '', 'Primary Connection' ) ),
@@ -127,6 +140,20 @@ final class TMSMTP_Plugin {
 			'from_name'         => sanitize_text_field( $scalar( $connection['from_name'] ?? '' ) ),
 			'force_from_email'  => empty( $connection['force_from_email'] ) ? 0 : 1,
 			'force_from_name'   => empty( $connection['force_from_name'] ) ? 0 : 1,
+			'return_path'       => sanitize_email( $scalar( $connection['return_path'] ?? '' ) ),
+			'gmail_client_id'   => sanitize_text_field( $scalar( $connection['gmail_client_id'] ?? '' ) ),
+			'gmail_client_secret' => $scalar( $connection['gmail_client_secret'] ?? '' ),
+			'gmail_access_token' => $scalar( $connection['gmail_access_token'] ?? '' ),
+			'gmail_refresh_token' => $scalar( $connection['gmail_refresh_token'] ?? '' ),
+			'gmail_expires'     => absint( $connection['gmail_expires'] ?? 0 ),
+			'gmail_connected_at' => absint( $connection['gmail_connected_at'] ?? 0 ),
+			'microsoft_client_id' => sanitize_text_field( $scalar( $connection['microsoft_client_id'] ?? '' ) ),
+			'microsoft_client_secret' => $scalar( $connection['microsoft_client_secret'] ?? '' ),
+			'microsoft_access_token' => $scalar( $connection['microsoft_access_token'] ?? '' ),
+			'microsoft_refresh_token' => $scalar( $connection['microsoft_refresh_token'] ?? '' ),
+			'microsoft_expires' => absint( $connection['microsoft_expires'] ?? 0 ),
+			'microsoft_connected_at' => absint( $connection['microsoft_connected_at'] ?? 0 ),
+			'microsoft_tenant'  => '' !== $tenant ? $tenant : 'common',
 			'postmark_token'    => $scalar( $connection['postmark_token'] ?? '' ),
 			'message_stream'    => sanitize_text_field( $scalar( $connection['message_stream'] ?? '', 'outbound' ) ),
 			'sendgrid_api_key'  => $scalar( $connection['sendgrid_api_key'] ?? '' ),
@@ -167,6 +194,8 @@ final class TMSMTP_Plugin {
 			'ses_secret_key'    => array( 'TMSMTP_SES_PRIMARY_SECRET_KEY', 'TMS_SES_PRIMARY_SECRET_KEY' ),
 			'ses_session_token' => array( 'TMSMTP_SES_PRIMARY_SESSION_TOKEN', 'TMS_SES_PRIMARY_SESSION_TOKEN' ),
 			'smtp_pass'         => array( 'TMSMTP_SMTP_PRIMARY_PASSWORD', 'TMS_SMTP_PRIMARY_PASSWORD' ),
+			'gmail_client_secret' => array( 'TMSMTP_GMAIL_PRIMARY_CLIENT_SECRET', 'TMS_GMAIL_PRIMARY_CLIENT_SECRET' ),
+			'microsoft_client_secret' => array( 'TMSMTP_MICROSOFT_PRIMARY_CLIENT_SECRET', 'TMS_MICROSOFT_PRIMARY_CLIENT_SECRET' ),
 		);
 
 		foreach ( $map as $key => $constants ) {
@@ -182,14 +211,14 @@ final class TMSMTP_Plugin {
 		return $connection;
 	}
 
-	public static function migrate_wp_mail_smtp() {
+	public static function migrate_wp_mail_smtp( $manual = false ) {
 		$previous_version = (int) get_option( self::WP_MAIL_SMTP_MIGRATION_OPTION, 0 );
 		$legacy_completed = 1 === (int) get_option( 'titanium_mail_smtp_migration', 0 );
-		if ( self::WP_MAIL_SMTP_MIGRATION_VERSION <= $previous_version ) {
+		if ( ! $manual && self::WP_MAIL_SMTP_MIGRATION_VERSION <= $previous_version ) {
 			return true;
 		}
 
-		if ( self::should_defer_wp_mail_smtp_migration() ) {
+		if ( ! $manual && self::should_defer_wp_mail_smtp_migration() ) {
 			return false;
 		}
 
@@ -207,6 +236,10 @@ final class TMSMTP_Plugin {
 			: self::defaults()['connection'];
 
 		if ( ! self::is_pristine_connection( $current ) ) {
+			if ( $manual ) {
+				self::record_wp_mail_smtp_migration_state( 'skipped_existing_primary', '', HOUR_IN_SECONDS );
+				return false;
+			}
 			return self::complete_wp_mail_smtp_migration();
 		}
 
@@ -215,7 +248,7 @@ final class TMSMTP_Plugin {
 		$raw_source    = $source_bundle['raw'];
 
 		if ( empty( $source ) && ! defined( 'WPMS_MAILER' ) ) {
-			if ( 0 < $previous_version || $legacy_completed ) {
+			if ( ! $manual && ( 0 < $previous_version || $legacy_completed ) ) {
 				return self::complete_wp_mail_smtp_migration();
 			}
 			self::record_wp_mail_smtp_migration_state( 'no_source', '', HOUR_IN_SECONDS );
@@ -371,10 +404,16 @@ final class TMSMTP_Plugin {
 			return false;
 		}
 
-		$stored['connection'] = array_merge(
+		$next_stored               = $stored;
+		$next_stored['connection'] = array_merge(
 			isset( $stored['connection'] ) && is_array( $stored['connection'] ) ? $stored['connection'] : array(),
 			$imported
 		);
+		if ( $manual && $next_stored === $stored ) {
+			self::record_wp_mail_smtp_migration_state( 'nothing_to_import', $source_mailer, HOUR_IN_SECONDS );
+			return false;
+		}
+		$stored = $next_stored;
 		update_option( self::OPTION, $stored, false );
 		if ( $stored !== get_option( self::OPTION, null ) ) {
 			return false;
@@ -629,6 +668,8 @@ final class TMSMTP_Plugin {
 	private function connection() {
 		$settings   = $this->settings();
 		$connection = $this->apply_constants( $settings['connection'] );
+		$connection['_tmsmtp_connection_id'] = 'primary';
+		$connection['_tmsmtp_oauth_storage'] = 'core';
 		return apply_filters( 'tmsmtp_runtime_connection', $connection );
 	}
 
@@ -665,6 +706,12 @@ final class TMSMTP_Plugin {
 		if ( 'amazonses' === $mailer && ( '' === trim( $connection['ses_access_key'] ) || '' === trim( $connection['ses_secret_key'] ) || ! preg_match( '/^[a-z]{2}(?:-gov)?-[a-z0-9-]+-\d$/', $connection['ses_region'] ) ) ) {
 			return array( 'configured' => false, 'default' => false, 'message' => __( 'Amazon SES is selected, but the access key, secret key, or region is missing or invalid.', 'titanium-mail-smtp' ) );
 		}
+		if ( 'gmail' === $mailer && ( '' === trim( $connection['gmail_client_id'] ) || '' === trim( $connection['gmail_client_secret'] ) || '' === trim( $connection['gmail_refresh_token'] ) ) ) {
+			return array( 'configured' => false, 'default' => false, 'message' => __( 'Gmail is selected, but the OAuth app is not fully configured or the Google account is not connected.', 'titanium-mail-smtp' ) );
+		}
+		if ( 'microsoft' === $mailer && ( '' === trim( $connection['microsoft_client_id'] ) || '' === trim( $connection['microsoft_client_secret'] ) || '' === trim( $connection['microsoft_refresh_token'] ) || '' === TMSMTP_OAuth::normalize_tenant( $connection['microsoft_tenant'] ) ) ) {
+			return array( 'configured' => false, 'default' => false, 'message' => __( 'Microsoft 365 is selected, but the OAuth app is not fully configured, the tenant is invalid, or the Microsoft account is not connected.', 'titanium-mail-smtp' ) );
+		}
 		if ( 'smtp' === $mailer ) {
 			if ( '' === trim( $connection['smtp_host'] ) || empty( $connection['smtp_port'] ) ) {
 				return array( 'configured' => false, 'default' => false, 'message' => __( 'Other SMTP is selected, but the SMTP host or port is missing.', 'titanium-mail-smtp' ) );
@@ -673,7 +720,7 @@ final class TMSMTP_Plugin {
 				return array( 'configured' => false, 'default' => false, 'message' => __( 'SMTP authentication is enabled, but the username or password is missing.', 'titanium-mail-smtp' ) );
 			}
 		}
-		if ( ! in_array( $mailer, array( 'postmark', 'sendgrid', 'mailgun', 'brevo', 'amazonses', 'smtp' ), true ) ) {
+		if ( ! in_array( $mailer, array( 'gmail', 'microsoft', 'postmark', 'sendgrid', 'mailgun', 'brevo', 'amazonses', 'smtp' ), true ) ) {
 			return array( 'configured' => false, 'default' => false, 'message' => __( 'The selected mailer is not supported.', 'titanium-mail-smtp' ) );
 		}
 		return array( 'configured' => true, 'default' => false, 'message' => __( 'The selected provider has the required configuration.', 'titanium-mail-smtp' ) );
@@ -981,7 +1028,19 @@ final class TMSMTP_Plugin {
 		}
 		$connection = $this->connection();
 		$status     = $this->connection_status( $connection );
-		if ( 'smtp' !== $connection['mailer'] || empty( $status['configured'] ) ) {
+		if ( empty( $status['configured'] ) ) {
+			return;
+		}
+
+		if ( in_array( $connection['mailer'], array( 'default', 'smtp' ), true ) ) {
+			$return_path = apply_filters( 'tmsmtp_return_path', (string) ( $connection['return_path'] ?? '' ), $this->current_mail_args, $connection );
+			$return_path = is_scalar( $return_path ) ? sanitize_email( (string) $return_path ) : '';
+			if ( is_email( $return_path ) ) {
+				$phpmailer->Sender = $return_path;
+			}
+		}
+
+		if ( 'smtp' !== $connection['mailer'] ) {
 			return;
 		}
 
@@ -1177,10 +1236,11 @@ final class TMSMTP_Plugin {
 		$scalar    = static function ( $value, $fallback = '' ) {
 			return is_scalar( $value ) ? (string) $value : (string) $fallback;
 		};
-		$allowed        = array( 'default', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
+		$allowed        = array( 'default', 'gmail', 'microsoft', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
 		$mailer         = sanitize_key( $scalar( $submitted['mailer'] ?? '', 'default' ) );
 		$encryption     = sanitize_key( $scalar( $submitted['smtp_encryption'] ?? '', 'tls' ) );
 		$mailgun_region = strtoupper( $scalar( $submitted['mailgun_region'] ?? '', 'US' ) );
+		$tenant          = TMSMTP_OAuth::normalize_tenant( $submitted['microsoft_tenant'] ?? 'common' );
 
 		$connection = array_merge(
 			$saved,
@@ -1191,6 +1251,12 @@ final class TMSMTP_Plugin {
 			'from_name'          => sanitize_text_field( $scalar( $submitted['from_name'] ?? '' ) ),
 			'force_from_email'   => empty( $submitted['force_from_email'] ) ? 0 : 1,
 			'force_from_name'    => empty( $submitted['force_from_name'] ) ? 0 : 1,
+			'return_path'        => sanitize_email( $scalar( $submitted['return_path'] ?? '' ) ),
+			'gmail_client_id'    => sanitize_text_field( $scalar( $submitted['gmail_client_id'] ?? '' ) ),
+			'gmail_client_secret' => $this->sanitize_secret_value( $submitted['gmail_client_secret'] ?? null, $saved['gmail_client_secret'], array_key_exists( 'gmail_client_secret', $submitted ) ),
+			'microsoft_client_id' => sanitize_text_field( $scalar( $submitted['microsoft_client_id'] ?? '' ) ),
+			'microsoft_client_secret' => $this->sanitize_secret_value( $submitted['microsoft_client_secret'] ?? null, $saved['microsoft_client_secret'], array_key_exists( 'microsoft_client_secret', $submitted ) ),
+			'microsoft_tenant'   => '' !== $tenant ? $tenant : 'common',
 			'postmark_token'     => $this->sanitize_secret_value( $submitted['postmark_token'] ?? null, $saved['postmark_token'], array_key_exists( 'postmark_token', $submitted ) ),
 			'message_stream'     => sanitize_text_field( $scalar( $submitted['message_stream'] ?? '', 'outbound' ) ),
 			'sendgrid_api_key'   => $this->sanitize_secret_value( $submitted['sendgrid_api_key'] ?? null, $saved['sendgrid_api_key'], array_key_exists( 'sendgrid_api_key', $submitted ) ),
@@ -1211,13 +1277,26 @@ final class TMSMTP_Plugin {
 			'smtp_pass'          => $this->sanitize_secret_value( $submitted['smtp_pass'] ?? null, $saved['smtp_pass'], array_key_exists( 'smtp_pass', $submitted ) ),
 			)
 		);
+		foreach ( array( 'gmail', 'microsoft' ) as $oauth_provider ) {
+			$identity_changed = (string) ( $connection[ $oauth_provider . '_client_id' ] ?? '' ) !== (string) ( $saved[ $oauth_provider . '_client_id' ] ?? '' )
+				|| (string) ( $connection[ $oauth_provider . '_client_secret' ] ?? '' ) !== (string) ( $saved[ $oauth_provider . '_client_secret' ] ?? '' );
+			if ( 'microsoft' === $oauth_provider ) {
+				$identity_changed = $identity_changed || (string) ( $connection['microsoft_tenant'] ?? '' ) !== (string) ( $saved['microsoft_tenant'] ?? '' );
+			}
+			if ( $identity_changed ) {
+				$connection[ $oauth_provider . '_access_token' ]  = '';
+				$connection[ $oauth_provider . '_refresh_token' ] = '';
+				$connection[ $oauth_provider . '_expires' ]       = 0;
+				$connection[ $oauth_provider . '_connected_at' ]  = 0;
+			}
+		}
 		return $this->normalize_connection( $connection );
 	}
 
 	private function validate_connection_submission( $submitted, $connection ) {
 		$submitted       = is_array( $submitted ) ? $submitted : array();
 		$connection      = $this->normalize_connection( $connection );
-		$allowed_mailers = array( 'default', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
+		$allowed_mailers = array( 'default', 'gmail', 'microsoft', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
 		$raw_mailer      = is_scalar( $submitted['mailer'] ?? '' ) ? sanitize_key( (string) $submitted['mailer'] ) : '';
 		if ( ! in_array( $raw_mailer, $allowed_mailers, true ) ) {
 			return new WP_Error( 'tmsmtp_invalid_mailer', __( 'The selected mailer is invalid.', 'titanium-mail-smtp' ) );
@@ -1240,6 +1319,26 @@ final class TMSMTP_Plugin {
 			$raw_region = is_scalar( $submitted['ses_region'] ?? '' ) ? trim( (string) $submitted['ses_region'] ) : '';
 			if ( 1 !== preg_match( '/^[a-z]{2}(?:-gov)?-[a-z0-9-]+-\d$/', $raw_region ) ) {
 				return new WP_Error( 'tmsmtp_invalid_ses_region', __( 'Enter a valid Amazon SES region, for example us-east-1.', 'titanium-mail-smtp' ) );
+			}
+		}
+		if ( 'microsoft' === $effective['mailer'] && '' === TMSMTP_OAuth::normalize_tenant( $submitted['microsoft_tenant'] ?? '' ) ) {
+			return new WP_Error( 'tmsmtp_invalid_microsoft_tenant', __( 'Enter a valid Microsoft tenant such as common, organizations, consumers, or a tenant ID.', 'titanium-mail-smtp' ) );
+		}
+
+		if ( 'gmail' === $effective['mailer'] ) {
+			if ( '' === trim( (string) $effective['gmail_client_id'] ) || '' === trim( (string) $effective['gmail_client_secret'] ) ) {
+				return new WP_Error( 'tmsmtp_incomplete_oauth_app', __( 'Enter the Gmail OAuth Client ID and Client Secret, save the connection, then connect the Google account.', 'titanium-mail-smtp' ) );
+			}
+			if ( '' === trim( (string) $effective['gmail_refresh_token'] ) ) {
+				return true;
+			}
+		}
+		if ( 'microsoft' === $effective['mailer'] ) {
+			if ( '' === trim( (string) $effective['microsoft_client_id'] ) || '' === trim( (string) $effective['microsoft_client_secret'] ) ) {
+				return new WP_Error( 'tmsmtp_incomplete_oauth_app', __( 'Enter the Microsoft OAuth Client ID and Client Secret, save the connection, then connect the Microsoft account.', 'titanium-mail-smtp' ) );
+			}
+			if ( '' === trim( (string) $effective['microsoft_refresh_token'] ) ) {
+				return true;
 			}
 		}
 
@@ -1450,6 +1549,12 @@ final class TMSMTP_Plugin {
 			$this->render_result_message( 'error', __( 'Settings could not be saved.', 'titanium-mail-smtp' ), __( 'The database value did not match the submitted settings after writing.', 'titanium-mail-smtp' ) );
 		}
 		if ( 'tools' === $section ) { $this->render_tool_notices( $tab ); }
+		if ( 'settings' === $section && class_exists( 'TMSMTP_OAuth_Controller' ) ) {
+			$oauth_result = TMSMTP_OAuth_Controller::instance()->consume_result();
+			if ( ! empty( $oauth_result['message'] ) ) {
+				$this->render_result_message( ! empty( $oauth_result['ok'] ) ? 'success' : 'error', ! empty( $oauth_result['ok'] ) ? __( 'OAuth connection updated.', 'titanium-mail-smtp' ) : __( 'OAuth connection could not be updated.', 'titanium-mail-smtp' ), $oauth_result['message'] );
+			}
+		}
 
 		if ( $this->premium_available() && class_exists( 'TMSMTP_Pro_Features' ) ) {
 			$pro = TMSMTP_Pro_Features::instance();
@@ -2192,6 +2297,8 @@ final class TMSMTP_Plugin {
 	private function mailer_options( $selected ) {
 		$items = array(
 			'default'   => __( 'Default (WordPress mail)', 'titanium-mail-smtp' ),
+			'gmail'     => __( 'Gmail / Google Workspace (OAuth 2.0)', 'titanium-mail-smtp' ),
+			'microsoft' => __( 'Microsoft 365 / Outlook (OAuth 2.0)', 'titanium-mail-smtp' ),
 			'postmark'  => 'Postmark',
 			'amazonses' => 'Amazon SES',
 			'sendgrid'  => 'SendGrid',
@@ -2207,6 +2314,11 @@ final class TMSMTP_Plugin {
 	}
 
 	private function provider_rows($c){
+		$gmail_secret = $this->secret_field( 'gmail_client_secret', $c['gmail_client_secret'], 'TMSMTP_GMAIL_PRIMARY_CLIENT_SECRET', false, 'TMS_GMAIL_PRIMARY_CLIENT_SECRET' );
+		$microsoft_secret = $this->secret_field( 'microsoft_client_secret', $c['microsoft_client_secret'], 'TMSMTP_MICROSOFT_PRIMARY_CLIENT_SECRET', false, 'TMS_MICROSOFT_PRIMARY_CLIENT_SECRET' );
+		$this->row( __( 'Gmail OAuth 2.0', 'titanium-mail-smtp' ), '<div class="tmsmtp-oauth-fields"><input class="regular-text" name="tmsmtp[connection][gmail_client_id]" value="' . esc_attr( $c['gmail_client_id'] ) . '" placeholder="' . esc_attr__( 'Client ID', 'titanium-mail-smtp' ) . '">' . $gmail_secret . TMSMTP_OAuth_Controller::controls_html( 'gmail', 'primary', $c ) . '</div>', 'tmsmtp-provider-row tmsmtp-mailer-gmail' );
+		$this->row( __( 'Microsoft 365 OAuth 2.0', 'titanium-mail-smtp' ), '<div class="tmsmtp-oauth-fields"><input class="regular-text" name="tmsmtp[connection][microsoft_client_id]" value="' . esc_attr( $c['microsoft_client_id'] ) . '" placeholder="' . esc_attr__( 'Client ID', 'titanium-mail-smtp' ) . '">' . $microsoft_secret . '<input class="regular-text" name="tmsmtp[connection][microsoft_tenant]" value="' . esc_attr( $c['microsoft_tenant'] ) . '" placeholder="common">' . TMSMTP_OAuth_Controller::controls_html( 'microsoft', 'primary', $c ) . '</div>', 'tmsmtp-provider-row tmsmtp-mailer-microsoft' );
+		$this->row( __( 'Return Path', 'titanium-mail-smtp' ), '<input type="email" class="regular-text" name="tmsmtp[connection][return_path]" value="' . esc_attr( $c['return_path'] ) . '"><p class="description">' . esc_html__( 'Envelope sender for WordPress default mail and Other SMTP. Leave empty to keep the existing behavior. Developers can override it per email with the tmsmtp_return_path filter.', 'titanium-mail-smtp' ) . '</p>', 'tmsmtp-provider-row tmsmtp-mailer-default tmsmtp-mailer-smtp' );
 		$this->row(__( 'Postmark token', 'titanium-mail-smtp' ),$this->secret_field('postmark_token',$c['postmark_token'],'TMSMTP_POSTMARK_PRIMARY_TOKEN',false,'TMS_POSTMARK_PRIMARY_TOKEN'),'tmsmtp-provider-row tmsmtp-mailer-postmark');
 		$this->row(__( 'Message stream', 'titanium-mail-smtp' ),'<input class="regular-text" name="tmsmtp[connection][message_stream]" value="'.esc_attr($c['message_stream']).'">','tmsmtp-provider-row tmsmtp-mailer-postmark');
 		$this->row(__( 'SendGrid API key', 'titanium-mail-smtp' ),$this->secret_field('sendgrid_api_key',$c['sendgrid_api_key'],'TMSMTP_SENDGRID_PRIMARY_API_KEY',false,'TMS_SENDGRID_PRIMARY_API_KEY'),'tmsmtp-provider-row tmsmtp-mailer-sendgrid');
@@ -2257,6 +2369,9 @@ final class TMSMTP_Plugin {
 			'option' => array( 'value' => true, 'selected' => true ),
 			'span'   => array( 'class' => true ),
 			'strong' => array(),
+			'p'      => array( 'class' => true ),
+			'code'   => array(),
+			'a'      => array( 'class' => true, 'href' => true ),
 		);
 	}
 

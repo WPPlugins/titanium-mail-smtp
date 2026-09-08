@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name: Titanium Mail SMTP
+ * Plugin Name: Titanium Mail SMTP – Smart Routing & Email Delivery
  * Plugin URI:  https://adminplugins.com/mail-smtp/
- * Description: Rule-based WordPress email delivery with two connections and visual AND/OR Smart Routing.
- * Version: 1.0.1
+ * Description: Smart WordPress email delivery with Gmail and Microsoft OAuth, two connections and visual AND/OR routing.
+ * Version: 1.0.2
  * Author: AdminPlugins
  * Author URI: https://adminplugins.com/
  * Text Domain: titanium-mail-smtp
@@ -29,14 +29,12 @@ if ( defined( 'TMSMTP_FILE' ) ) {
 	return;
 }
 
-define( 'TMSMTP_VERSION', '1.0.1' );
+define( 'TMSMTP_VERSION', '1.0.2' );
 define( 'TMSMTP_FILE', __FILE__ );
 define( 'TMSMTP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TMSMTP_URL', plugin_dir_url( __FILE__ ) );
 
-if ( function_exists( 'tmsmtp_fs' ) ) {
-	tmsmtp_fs()->set_basename( true, __FILE__ );
-} elseif ( ! function_exists( 'tmsmtp_fs' ) ) {
+if ( ! function_exists( 'tmsmtp_fs' ) ) {
 
 	function tmsmtp_fs() {
 		global $tmsmtp_fs;
@@ -73,8 +71,6 @@ if ( function_exists( 'tmsmtp_fs' ) ) {
 		return $tmsmtp_fs;
 	}
 
-	tmsmtp_fs();
-	do_action( 'tmsmtp_fs_loaded' );
 }
 
 if ( ! function_exists( 'tmsmtp_custom_freemius_pricing_url' ) ) {
@@ -134,13 +130,6 @@ if ( ! function_exists( 'tmsmtp_free_fs_uninstall_cleanup' ) ) {
 	}
 }
 
-if ( function_exists( 'tmsmtp_fs' ) ) {
-	tmsmtp_fs()->add_action(
-		'after_uninstall',
-		'tmsmtp_free_fs_uninstall_cleanup'
-	);
-}
-
 if ( ! function_exists( 'tmsmtp_fs_hide_default_pricing_page' ) ) {
 
 	function tmsmtp_fs_hide_default_pricing_page() {
@@ -148,16 +137,74 @@ if ( ! function_exists( 'tmsmtp_fs_hide_default_pricing_page' ) ) {
 	}
 }
 
-if ( function_exists( 'tmsmtp_fs' ) ) {
-	tmsmtp_fs()->add_filter( 'is_pricing_page_visible', 'tmsmtp_fs_hide_default_pricing_page' );
+if ( ! function_exists( 'tmsmtp_free_bootstrap_freemius' ) ) {
+
+	/**
+	 * Initialize Freemius only once WordPress has reached init.
+	 *
+	 * WordPress 6.7+ warns when a plugin triggers just-in-time translation
+	 * loading before init. Freemius can inspect translated plugin metadata
+	 * while bootstrapping, so keep SDK initialization behind this boundary.
+	 *
+	 * @return void
+	 */
+	function tmsmtp_free_bootstrap_freemius() {
+		static $bootstrapped = false;
+		if ( $bootstrapped || ! function_exists( 'tmsmtp_fs' ) ) {
+			return;
+		}
+
+		$fs = tmsmtp_fs();
+		if ( ! is_object( $fs ) ) {
+			return;
+		}
+
+		if ( method_exists( $fs, 'set_basename' ) ) {
+			$fs->set_basename( true, __FILE__ );
+		}
+		if ( method_exists( $fs, 'add_action' ) ) {
+			$fs->add_action( 'after_uninstall', 'tmsmtp_free_fs_uninstall_cleanup' );
+		}
+		if ( method_exists( $fs, 'add_filter' ) ) {
+			$fs->add_filter( 'is_pricing_page_visible', 'tmsmtp_fs_hide_default_pricing_page' );
+		}
+
+		$bootstrapped = true;
+		do_action( 'tmsmtp_fs_loaded' );
+	}
 }
 
 require_once TMSMTP_DIR . 'includes/titanium-suite-header/titanium-suite-header.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-more-plugins.php';
+require_once TMSMTP_DIR . 'includes/class-tmsmtp-oauth.php';
+require_once TMSMTP_DIR . 'includes/class-tmsmtp-oauth-controller.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-api-mailers.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-plugin.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-free-routing.php';
 
 register_activation_hook( __FILE__, array( 'TMSMTP_Plugin', 'activate' ) );
-TMSMTP_Plugin::instance();
-TMSMTP_Free_Routing::instance();
+
+if ( ! function_exists( 'tmsmtp_free_bootstrap_runtime' ) ) {
+	/**
+	 * Register the shared mail runtime after all active plugins are loaded.
+	 *
+	 * @return void
+	 */
+	function tmsmtp_free_bootstrap_runtime() {
+		TMSMTP_Plugin::instance();
+		TMSMTP_OAuth_Controller::instance();
+		TMSMTP_Free_Routing::instance();
+	}
+}
+
+if ( did_action( 'plugins_loaded' ) ) {
+	tmsmtp_free_bootstrap_runtime();
+} else {
+	add_action( 'plugins_loaded', 'tmsmtp_free_bootstrap_runtime', 0 );
+}
+
+if ( did_action( 'init' ) ) {
+	tmsmtp_free_bootstrap_freemius();
+} else {
+	add_action( 'init', 'tmsmtp_free_bootstrap_freemius', 0 );
+}

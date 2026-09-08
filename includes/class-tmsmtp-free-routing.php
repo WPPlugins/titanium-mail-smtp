@@ -41,6 +41,20 @@ final class TMSMTP_Free_Routing {
 			'from_name' => get_bloginfo( 'name' ),
 			'force_from_email' => 1,
 			'force_from_name' => 1,
+			'return_path' => '',
+			'gmail_client_id' => '',
+			'gmail_client_secret' => '',
+			'gmail_access_token' => '',
+			'gmail_refresh_token' => '',
+			'gmail_expires' => 0,
+			'gmail_connected_at' => 0,
+			'microsoft_client_id' => '',
+			'microsoft_client_secret' => '',
+			'microsoft_access_token' => '',
+			'microsoft_refresh_token' => '',
+			'microsoft_expires' => 0,
+			'microsoft_connected_at' => 0,
+			'microsoft_tenant' => 'common',
 			'postmark_token' => '',
 			'message_stream' => 'outbound',
 			'sendgrid_api_key' => '',
@@ -95,7 +109,8 @@ final class TMSMTP_Free_Routing {
 		$mailer = sanitize_key( $scalar( $connection['mailer'], 'postmark' ) );
 		$encryption = sanitize_key( $scalar( $connection['smtp_encryption'], 'tls' ) );
 		$region = strtoupper( $scalar( $connection['mailgun_region'], 'US' ) );
-		$allowed_mailers = array( 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
+		$tenant = TMSMTP_OAuth::normalize_tenant( $connection['microsoft_tenant'] ?? 'common' );
+		$allowed_mailers = array( 'gmail', 'microsoft', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
 		$normalized = array(
 			'name' => sanitize_text_field( $scalar( $connection['name'], __( 'Additional Connection', 'titanium-mail-smtp' ) ) ),
 			'mailer' => in_array( $mailer, $allowed_mailers, true ) ? $mailer : 'postmark',
@@ -103,6 +118,20 @@ final class TMSMTP_Free_Routing {
 			'from_name' => sanitize_text_field( $scalar( $connection['from_name'] ) ),
 			'force_from_email' => empty( $connection['force_from_email'] ) ? 0 : 1,
 			'force_from_name' => empty( $connection['force_from_name'] ) ? 0 : 1,
+			'return_path' => sanitize_email( $scalar( $connection['return_path'] ?? '' ) ),
+			'gmail_client_id' => sanitize_text_field( $scalar( $connection['gmail_client_id'] ?? '' ) ),
+			'gmail_client_secret' => $scalar( $connection['gmail_client_secret'] ?? '' ),
+			'gmail_access_token' => $scalar( $connection['gmail_access_token'] ?? '' ),
+			'gmail_refresh_token' => $scalar( $connection['gmail_refresh_token'] ?? '' ),
+			'gmail_expires' => absint( $connection['gmail_expires'] ?? 0 ),
+			'gmail_connected_at' => absint( $connection['gmail_connected_at'] ?? 0 ),
+			'microsoft_client_id' => sanitize_text_field( $scalar( $connection['microsoft_client_id'] ?? '' ) ),
+			'microsoft_client_secret' => $scalar( $connection['microsoft_client_secret'] ?? '' ),
+			'microsoft_access_token' => $scalar( $connection['microsoft_access_token'] ?? '' ),
+			'microsoft_refresh_token' => $scalar( $connection['microsoft_refresh_token'] ?? '' ),
+			'microsoft_expires' => absint( $connection['microsoft_expires'] ?? 0 ),
+			'microsoft_connected_at' => absint( $connection['microsoft_connected_at'] ?? 0 ),
+			'microsoft_tenant' => '' !== $tenant ? $tenant : 'common',
 			'postmark_token' => $scalar( $connection['postmark_token'] ),
 			'message_stream' => sanitize_text_field( $scalar( $connection['message_stream'], 'outbound' ) ),
 			'sendgrid_api_key' => $scalar( $connection['sendgrid_api_key'] ),
@@ -136,6 +165,8 @@ final class TMSMTP_Free_Routing {
 			'ses_secret' => 'TMSMTP_SES_ADDITIONAL_SECRET_KEY',
 			'ses_session' => 'TMSMTP_SES_ADDITIONAL_SESSION_TOKEN',
 			'smtp' => 'TMSMTP_SMTP_ADDITIONAL_PASSWORD',
+			'gmail_client_secret' => 'TMSMTP_GMAIL_ADDITIONAL_CLIENT_SECRET',
+			'microsoft_client_secret' => 'TMSMTP_MICROSOFT_ADDITIONAL_CLIENT_SECRET',
 		);
 		return isset( $types[ $type ] ) ? $types[ $type ] : '';
 	}
@@ -150,6 +181,8 @@ final class TMSMTP_Free_Routing {
 			'ses_secret_key' => 'ses_secret',
 			'ses_session_token' => 'ses_session',
 			'smtp_pass' => 'smtp',
+			'gmail_client_secret' => 'gmail_client_secret',
+			'microsoft_client_secret' => 'microsoft_client_secret',
 		);
 		foreach ( $map as $key => $type ) {
 			$current = $this->connection_constant_name( $type );
@@ -227,7 +260,11 @@ final class TMSMTP_Free_Routing {
 		if ( $settings['connection_id'] !== $selected_connection ) { return $primary; }
 		if ( empty( $settings['additional_enabled'] ) ) { return $primary; }
 		$status = TMSMTP_Plugin::instance()->get_connection_status( $settings['connection'] );
-		return ! empty( $status['configured'] ) ? $settings['connection'] : $primary;
+		if ( empty( $status['configured'] ) ) { return $primary; }
+		$runtime = $settings['connection'];
+		$runtime['_tmsmtp_connection_id'] = $settings['connection_id'];
+		$runtime['_tmsmtp_oauth_storage'] = 'core';
+		return $runtime;
 	}
 
 	private function route_connection( $args ) {
@@ -430,7 +467,8 @@ final class TMSMTP_Free_Routing {
 		$mailer = sanitize_key( $scalar( $submitted['mailer'] ?? '', 'postmark' ) );
 		$encryption = sanitize_key( $scalar( $submitted['smtp_encryption'] ?? '', 'tls' ) );
 		$region = strtoupper( $scalar( $submitted['mailgun_region'] ?? '', 'US' ) );
-		$allowed = array( 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
+		$tenant = TMSMTP_OAuth::normalize_tenant( $submitted['microsoft_tenant'] ?? 'common' );
+		$allowed = array( 'gmail', 'microsoft', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' );
 		$connection = array_merge( $saved, array(
 			'name' => sanitize_text_field( $scalar( $submitted['name'] ?? '', __( 'Additional Connection', 'titanium-mail-smtp' ) ) ),
 			'mailer' => in_array( $mailer, $allowed, true ) ? $mailer : 'postmark',
@@ -438,6 +476,12 @@ final class TMSMTP_Free_Routing {
 			'from_name' => sanitize_text_field( $scalar( $submitted['from_name'] ?? '' ) ),
 			'force_from_email' => empty( $submitted['force_from_email'] ) ? 0 : 1,
 			'force_from_name' => empty( $submitted['force_from_name'] ) ? 0 : 1,
+			'return_path' => sanitize_email( $scalar( $submitted['return_path'] ?? '' ) ),
+			'gmail_client_id' => sanitize_text_field( $scalar( $submitted['gmail_client_id'] ?? '' ) ),
+			'gmail_client_secret' => $this->sanitize_secret( $submitted['gmail_client_secret'] ?? null, $saved['gmail_client_secret'], array_key_exists( 'gmail_client_secret', $submitted ) ),
+			'microsoft_client_id' => sanitize_text_field( $scalar( $submitted['microsoft_client_id'] ?? '' ) ),
+			'microsoft_client_secret' => $this->sanitize_secret( $submitted['microsoft_client_secret'] ?? null, $saved['microsoft_client_secret'], array_key_exists( 'microsoft_client_secret', $submitted ) ),
+			'microsoft_tenant' => '' !== $tenant ? $tenant : 'common',
 			'postmark_token' => $this->sanitize_secret( isset( $submitted['postmark_token'] ) ? $submitted['postmark_token'] : null, $saved['postmark_token'], array_key_exists( 'postmark_token', $submitted ) ),
 			'message_stream' => sanitize_text_field( $scalar( $submitted['message_stream'] ?? '', 'outbound' ) ),
 			'sendgrid_api_key' => $this->sanitize_secret( isset( $submitted['sendgrid_api_key'] ) ? $submitted['sendgrid_api_key'] : null, $saved['sendgrid_api_key'], array_key_exists( 'sendgrid_api_key', $submitted ) ),
@@ -457,6 +501,19 @@ final class TMSMTP_Free_Routing {
 			'smtp_user' => sanitize_text_field( $scalar( $submitted['smtp_user'] ?? '' ) ),
 			'smtp_pass' => $this->sanitize_secret( isset( $submitted['smtp_pass'] ) ? $submitted['smtp_pass'] : null, $saved['smtp_pass'], array_key_exists( 'smtp_pass', $submitted ) ),
 		) );
+		foreach ( array( 'gmail', 'microsoft' ) as $oauth_provider ) {
+			$identity_changed = (string) ( $connection[ $oauth_provider . '_client_id' ] ?? '' ) !== (string) ( $saved[ $oauth_provider . '_client_id' ] ?? '' )
+				|| (string) ( $connection[ $oauth_provider . '_client_secret' ] ?? '' ) !== (string) ( $saved[ $oauth_provider . '_client_secret' ] ?? '' );
+			if ( 'microsoft' === $oauth_provider ) {
+				$identity_changed = $identity_changed || (string) ( $connection['microsoft_tenant'] ?? '' ) !== (string) ( $saved['microsoft_tenant'] ?? '' );
+			}
+			if ( $identity_changed ) {
+				$connection[ $oauth_provider . '_access_token' ] = '';
+				$connection[ $oauth_provider . '_refresh_token' ] = '';
+				$connection[ $oauth_provider . '_expires' ] = 0;
+				$connection[ $oauth_provider . '_connected_at' ] = 0;
+			}
+		}
 		return $this->normalize_connection( $connection );
 	}
 
@@ -464,7 +521,7 @@ final class TMSMTP_Free_Routing {
 		$submitted = is_array( $submitted ) ? $submitted : array();
 		$connection = $this->apply_constants( $this->normalize_connection( $connection ) );
 		$mailer = is_scalar( $submitted['mailer'] ?? '' ) ? sanitize_key( (string) $submitted['mailer'] ) : '';
-		if ( ! in_array( $mailer, array( 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' ), true ) ) { return new WP_Error( 'tmsmtp_free_routing_mailer', __( 'Select a valid mailer for the Additional Connection.', 'titanium-mail-smtp' ) ); }
+		if ( ! in_array( $mailer, array( 'gmail', 'microsoft', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' ), true ) ) { return new WP_Error( 'tmsmtp_free_routing_mailer', __( 'Select a valid mailer for the Additional Connection.', 'titanium-mail-smtp' ) ); }
 		$raw_from_email = is_scalar( $submitted['from_email'] ?? '' ) ? trim( (string) $submitted['from_email'] ) : '';
 		if ( '' !== $raw_from_email && ! is_email( $connection['from_email'] ) ) { return new WP_Error( 'tmsmtp_free_routing_from', __( 'Enter a valid From Email address for the Additional Connection.', 'titanium-mail-smtp' ) ); }
 		if ( 'mailgun' === $mailer ) {
@@ -474,6 +531,15 @@ final class TMSMTP_Free_Routing {
 		if ( 'amazonses' === $mailer ) {
 			$raw_region = is_scalar( $submitted['ses_region'] ?? '' ) ? trim( (string) $submitted['ses_region'] ) : '';
 			if ( 1 !== preg_match( '/^[a-z]{2}(?:-gov)?-[a-z0-9-]+-\d$/', $raw_region ) ) { return new WP_Error( 'tmsmtp_free_routing_ses_region', __( 'Enter a valid Amazon SES region for the Additional Connection, for example us-east-1.', 'titanium-mail-smtp' ) ); }
+		}
+		if ( 'microsoft' === $mailer && '' === TMSMTP_OAuth::normalize_tenant( $submitted['microsoft_tenant'] ?? '' ) ) { return new WP_Error( 'tmsmtp_free_routing_microsoft_tenant', __( 'Enter a valid Microsoft tenant for the Additional Connection.', 'titanium-mail-smtp' ) ); }
+		if ( 'gmail' === $mailer ) {
+			if ( '' === trim( (string) $connection['gmail_client_id'] ) || '' === trim( (string) $connection['gmail_client_secret'] ) ) { return new WP_Error( 'tmsmtp_free_routing_oauth_app', __( 'Enter the Gmail OAuth Client ID and Client Secret, save the Additional Connection, then connect the Google account.', 'titanium-mail-smtp' ) ); }
+			if ( '' === trim( (string) $connection['gmail_refresh_token'] ) ) { return true; }
+		}
+		if ( 'microsoft' === $mailer ) {
+			if ( '' === trim( (string) $connection['microsoft_client_id'] ) || '' === trim( (string) $connection['microsoft_client_secret'] ) ) { return new WP_Error( 'tmsmtp_free_routing_oauth_app', __( 'Enter the Microsoft OAuth Client ID and Client Secret, save the Additional Connection, then connect the Microsoft account.', 'titanium-mail-smtp' ) ); }
+			if ( '' === trim( (string) $connection['microsoft_refresh_token'] ) ) { return true; }
 		}
 		if ( 'smtp' === $mailer ) {
 			$raw_port = is_scalar( $submitted['smtp_port'] ?? null ) ? trim( (string) $submitted['smtp_port'] ) : '';
@@ -584,6 +650,10 @@ final class TMSMTP_Free_Routing {
 		if ( is_wp_error( $route_validation ) ) { $this->redirect_result( false, $route_validation->get_error_message() ); }
 		$routes = $this->normalize_routes( $posted_routes, $current['connection_id'] );
 		if ( $routing_enabled && ! $enabled ) { $this->redirect_result( false, __( 'Enable and configure the Additional Connection before enabling Smart Routing.', 'titanium-mail-smtp' ) ); }
+		if ( $routing_enabled ) {
+			$status = TMSMTP_Plugin::instance()->get_connection_status( $this->apply_constants( $connection ) );
+			if ( empty( $status['configured'] ) ) { $this->redirect_result( false, $status['message'] ); }
+		}
 		$stored = get_option( self::OPTION, array() );
 		$stored = is_array( $stored ) ? $stored : array();
 		$connections = isset( $stored['connections'] ) && is_array( $stored['connections'] ) ? $stored['connections'] : array();
@@ -682,7 +752,7 @@ final class TMSMTP_Free_Routing {
 		$p = 'tmsmtp_free_routing[connection]';
 		echo '<section class="tms-card tms-connection-card"><div class="tms-card-head"><div><span class="tms-mini-label">' . esc_html__( 'Additional Connection', 'titanium-mail-smtp' ) . '</span><h2>' . esc_html( $c['name'] ) . '</h2><p>' . esc_html__( 'Configure one additional provider connection for Free Smart Routing.', 'titanium-mail-smtp' ) . '</p></div><span class="tms-pill tms-pill-preview">' . esc_html__( 'Included in Free', 'titanium-mail-smtp' ) . '</span></div><div class="tms-switch-row"><label class="tms-switch-label"><input type="checkbox" name="tmsmtp_free_routing[additional_enabled]" value="1" ' . checked( ! empty( $settings['additional_enabled'] ), true, false ) . '> ' . esc_html__( 'Enable the Additional Connection', 'titanium-mail-smtp' ) . '</label></div><table class="form-table tms-form-table">';
 		$this->row( __( 'Connection name', 'titanium-mail-smtp' ), '<input class="regular-text" name="' . $p . '[name]" value="' . esc_attr( $c['name'] ) . '">' );
-		$this->row( __( 'Mailer', 'titanium-mail-smtp' ), '<select class="tms-select-medium tms-mailer-select" name="' . $p . '[mailer]"><option value="postmark" ' . selected( $c['mailer'], 'postmark', false ) . '>Postmark</option><option value="amazonses" ' . selected( $c['mailer'], 'amazonses', false ) . '>Amazon SES</option><option value="sendgrid" ' . selected( $c['mailer'], 'sendgrid', false ) . '>SendGrid</option><option value="mailgun" ' . selected( $c['mailer'], 'mailgun', false ) . '>Mailgun</option><option value="brevo" ' . selected( $c['mailer'], 'brevo', false ) . '>Brevo</option><option value="smtp" ' . selected( $c['mailer'], 'smtp', false ) . '>' . esc_html__( 'Other SMTP', 'titanium-mail-smtp' ) . '</option></select>' );
+		$this->row( __( 'Mailer', 'titanium-mail-smtp' ), '<select class="tms-select-medium tms-mailer-select" name="' . $p . '[mailer]"><option value="gmail" ' . selected( $c['mailer'], 'gmail', false ) . '>' . esc_html__( 'Gmail / Google Workspace (OAuth 2.0)', 'titanium-mail-smtp' ) . '</option><option value="microsoft" ' . selected( $c['mailer'], 'microsoft', false ) . '>' . esc_html__( 'Microsoft 365 / Outlook (OAuth 2.0)', 'titanium-mail-smtp' ) . '</option><option value="postmark" ' . selected( $c['mailer'], 'postmark', false ) . '>Postmark</option><option value="amazonses" ' . selected( $c['mailer'], 'amazonses', false ) . '>Amazon SES</option><option value="sendgrid" ' . selected( $c['mailer'], 'sendgrid', false ) . '>SendGrid</option><option value="mailgun" ' . selected( $c['mailer'], 'mailgun', false ) . '>Mailgun</option><option value="brevo" ' . selected( $c['mailer'], 'brevo', false ) . '>Brevo</option><option value="smtp" ' . selected( $c['mailer'], 'smtp', false ) . '>' . esc_html__( 'Other SMTP', 'titanium-mail-smtp' ) . '</option></select>' );
 		$this->row( __( 'From Email', 'titanium-mail-smtp' ), '<div class="tms-inline-fields"><input type="email" class="regular-text" name="' . $p . '[from_email]" value="' . esc_attr( $c['from_email'] ) . '"><label><input type="checkbox" name="' . $p . '[force_from_email]" value="1" ' . checked( ! empty( $c['force_from_email'] ), true, false ) . '> ' . esc_html__( 'Force', 'titanium-mail-smtp' ) . '</label></div>' );
 		$this->row( __( 'From Name', 'titanium-mail-smtp' ), '<div class="tms-inline-fields"><input class="regular-text" name="' . $p . '[from_name]" value="' . esc_attr( $c['from_name'] ) . '"><label><input type="checkbox" name="' . $p . '[force_from_name]" value="1" ' . checked( ! empty( $c['force_from_name'] ), true, false ) . '> ' . esc_html__( 'Force', 'titanium-mail-smtp' ) . '</label></div>' );
 		$this->render_provider_rows( $p, $c );
@@ -696,6 +766,11 @@ final class TMSMTP_Free_Routing {
 	}
 
 	private function render_provider_rows( $p, $c ) {
+		$gmail_secret = $this->secret_input( $p . '[gmail_client_secret]', $c['gmail_client_secret'], $this->connection_constant_name( 'gmail_client_secret' ), __( 'Client Secret', 'titanium-mail-smtp' ) );
+		$microsoft_secret = $this->secret_input( $p . '[microsoft_client_secret]', $c['microsoft_client_secret'], $this->connection_constant_name( 'microsoft_client_secret' ), __( 'Client Secret', 'titanium-mail-smtp' ) );
+		$this->row( __( 'Gmail OAuth 2.0', 'titanium-mail-smtp' ), '<div class="tms-oauth-fields"><input class="regular-text" name="' . $p . '[gmail_client_id]" value="' . esc_attr( $c['gmail_client_id'] ) . '" placeholder="' . esc_attr__( 'Client ID', 'titanium-mail-smtp' ) . '">' . $gmail_secret . TMSMTP_OAuth_Controller::controls_html( 'gmail', self::ADDITIONAL_ID, $c ) . '</div>', 'tms-mailer-field tms-mailer-gmail' );
+		$this->row( __( 'Microsoft 365 OAuth 2.0', 'titanium-mail-smtp' ), '<div class="tms-oauth-fields"><input class="regular-text" name="' . $p . '[microsoft_client_id]" value="' . esc_attr( $c['microsoft_client_id'] ) . '" placeholder="' . esc_attr__( 'Client ID', 'titanium-mail-smtp' ) . '">' . $microsoft_secret . '<input class="regular-text" name="' . $p . '[microsoft_tenant]" value="' . esc_attr( $c['microsoft_tenant'] ) . '" placeholder="common">' . TMSMTP_OAuth_Controller::controls_html( 'microsoft', self::ADDITIONAL_ID, $c ) . '</div>', 'tms-mailer-field tms-mailer-microsoft' );
+		$this->row( __( 'Return Path', 'titanium-mail-smtp' ), '<input type="email" class="regular-text" name="' . $p . '[return_path]" value="' . esc_attr( $c['return_path'] ) . '"><p class="description">' . esc_html__( 'Envelope sender for Other SMTP. Developers can override it per email with the tmsmtp_return_path filter.', 'titanium-mail-smtp' ) . '</p>', 'tms-mailer-field tms-mailer-smtp' );
 		$this->row( __( 'Postmark Server API Token', 'titanium-mail-smtp' ), $this->secret_input( $p . '[postmark_token]', $c['postmark_token'], $this->connection_constant_name( 'postmark' ) ), 'tms-mailer-field tms-mailer-postmark' );
 		$this->row( __( 'Postmark Message Stream', 'titanium-mail-smtp' ), '<input class="regular-text" name="' . $p . '[message_stream]" value="' . esc_attr( $c['message_stream'] ) . '">', 'tms-mailer-field tms-mailer-postmark' );
 		$this->row( __( 'SendGrid API Key', 'titanium-mail-smtp' ), $this->secret_input( $p . '[sendgrid_api_key]', $c['sendgrid_api_key'], $this->connection_constant_name( 'sendgrid' ) ), 'tms-mailer-field tms-mailer-sendgrid' );
@@ -790,6 +865,7 @@ final class TMSMTP_Free_Routing {
 			'option' => array( 'value' => true, 'selected' => true ),
 			'p' => array( 'class' => true ),
 			'code' => array(),
+			'a' => array( 'class' => true, 'href' => true ),
 		);
 	}
 }

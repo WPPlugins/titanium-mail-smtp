@@ -29,11 +29,10 @@ final class TMSMTP_More_Plugins {
 						<?php esc_html_e( 'AdminPlugins Titanium Suite', 'titanium-mail-smtp' ); ?>
 					</span>
 					<h2>
-						<span><?php esc_html_e( 'Next-generation', 'titanium-mail-smtp' ); ?></span>
-						<?php esc_html_e( 'WordPress', 'titanium-mail-smtp' ); ?><br>
-						<?php esc_html_e( 'plugins for real admin work.', 'titanium-mail-smtp' ); ?>
+						<span><?php esc_html_e( 'More Titanium', 'titanium-mail-smtp' ); ?></span>
+						<?php esc_html_e( 'plugins.', 'titanium-mail-smtp' ); ?>
 					</h2>
-					<p><?php esc_html_e( 'Focused Free tools with clean workflows, plus practical Pro upgrades for serious websites.', 'titanium-mail-smtp' ); ?></p>
+					<p><?php esc_html_e( 'Eight focused WordPress tools, with their most useful capabilities clearly separated.', 'titanium-mail-smtp' ); ?></p>
 				</div>
 
 				<div class="titanium-mm-more-plugins-hero-seal" aria-hidden="true">
@@ -64,15 +63,11 @@ final class TMSMTP_More_Plugins {
 							</div>
 						</header>
 
-						<p class="titanium-mm-more-plugin-description">
-							<?php echo esc_html( $plugin['description'] ); ?>
-						</p>
-
-						<div class="titanium-mm-more-plugin-badges" aria-label="<?php esc_attr_e( 'Plugin highlights', 'titanium-mail-smtp' ); ?>">
-							<?php foreach ( $plugin['badges'] as $badge ) : ?>
-								<span><?php echo esc_html( $badge ); ?></span>
+						<ul class="titanium-mm-more-plugin-features" aria-label="<?php esc_attr_e( 'Plugin highlights', 'titanium-mail-smtp' ); ?>">
+							<?php foreach ( $plugin['features'] as $feature ) : ?>
+								<li><?php echo esc_html( $feature ); ?></li>
 							<?php endforeach; ?>
-						</div>
+						</ul>
 
 						<div class="titanium-mm-more-plugin-actions">
 							<a
@@ -92,75 +87,131 @@ final class TMSMTP_More_Plugins {
 	}
 
 	/**
-	 * Returns the four companion-plugin cards shown by Mail SMTP.
+	 * Returns the eight companion-plugin cards shown by Mail SMTP.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
 	private function get_plugins() {
 		return array(
 			array(
-				'image'       => 'advanced-user-roles.png',
-				'accent'      => 'teal',
-				'kicker'      => __( 'Roles, permissions and access', 'titanium-mail-smtp' ),
-				'title'       => __( 'Titanium User Role Manager, Capabilities & Access Control', 'titanium-mail-smtp' ),
-				'description' => __( 'Create, clone, rename and compare roles, edit capabilities visually, allow multiple roles per user and control WordPress admin and frontend access from one focused interface.', 'titanium-mail-smtp' ),
-				'badges'      => array(
-					__( 'Visual capability editor', 'titanium-mail-smtp' ),
-					__( 'Create, clone and compare roles', 'titanium-mail-smtp' ),
-					__( 'Multiple roles per user', 'titanium-mail-smtp' ),
-					__( 'Admin menu restrictions', 'titanium-mail-smtp' ),
-					__( 'Frontend content control', 'titanium-mail-smtp' ),
-					__( 'Role backups and restore', 'titanium-mail-smtp' ),
+				'image'    => 'advanced-user-roles.webp',
+				'accent'   => 'teal',
+				'kicker'   => __( 'Roles & access', 'titanium-mail-smtp' ),
+				'title'    => __( 'Titanium User Role Manager, Capabilities & Access Control', 'titanium-mail-smtp' ),
+				'features' => array(
+					__( 'Visual role and capability management', 'titanium-mail-smtp' ),
+					__( 'Create, clone and compare WordPress roles', 'titanium-mail-smtp' ),
+					__( 'Multiple roles and Smart Rules', 'titanium-mail-smtp' ),
+					__( 'Role and login-based content control', 'titanium-mail-smtp' ),
+					__( 'User filters and admin access controls', 'titanium-mail-smtp' ),
+					__( 'Import, export and safety backups', 'titanium-mail-smtp' ),
 				),
-				'url'         => 'https://wordpress.org/plugins/titanium-advanced-user-roles/',
+				'url'      => 'https://adminplugins.com/titanium-user-role-manager/',
 			),
 			array(
-				'image'       => 'titanium-secure-downloads.png',
-				'accent'      => 'cyan',
-				'kicker'      => __( 'Protected files and links', 'titanium-mail-smtp' ),
-				'title'       => __( 'Titanium Secure Downloads & Link Redirects', 'titanium-mail-smtp' ),
-				'description' => __( 'Create controlled download and redirect items with protected links, flexible access tools, professional buttons and detailed usage visibility.', 'titanium-mail-smtp' ),
-				'badges'      => array(
-					__( 'Protected download links', 'titanium-mail-smtp' ),
-					__( 'Password access', 'titanium-mail-smtp' ),
-					__( 'Download limits and expiry', 'titanium-mail-smtp' ),
-					__( 'Detailed download logs', 'titanium-mail-smtp' ),
-					__( 'Files and redirects', 'titanium-mail-smtp' ),
-					__( 'Elementor Wrapper Link', 'titanium-mail-smtp' ),
+				'image'    => 'advanced-menu-rules.webp',
+				'accent'   => 'violet',
+				'kicker'   => __( 'Menu visibility', 'titanium-mail-smtp' ),
+				'title'    => __( 'Titanium Nav Menu Roles & Visibility Rules', 'titanium-mail-smtp' ),
+				'features' => array(
+					__( 'Server-side menu visibility — no CSS hiding', 'titanium-mail-smtp' ),
+					__( 'Logged-in, logged-out and WordPress role rules', 'titanium-mail-smtp' ),
+					__( 'Page and post location targeting', 'titanium-mail-smtp' ),
+					__( 'Advanced AND / OR condition groups in Pro', 'titanium-mail-smtp' ),
+					__( 'Membership plugin visibility rules in Pro', 'titanium-mail-smtp' ),
+					__( 'Linked-page Access Protection and denied actions in Pro', 'titanium-mail-smtp' ),
 				),
-				'url'         => 'https://wordpress.org/plugins/titanium-secure-downloads/',
+				'url'      => 'https://adminplugins.com/advanced-menu-rules/',
 			),
 			array(
-				'image'       => 'advanced-menu-rules.png',
-				'accent'      => 'violet',
-				'kicker'      => __( 'Smart menu visibility', 'titanium-mail-smtp' ),
-				'title'       => __( 'Titanium Nav Menu Roles & Visibility Rules', 'titanium-mail-smtp' ),
-				'description' => __( 'Turn normal WordPress menus into smart navigation with server-side visibility rules for visitors, roles, pages, posts and membership workflows.', 'titanium-mail-smtp' ),
-				'badges'      => array(
-					__( 'Logged-in / logged-out rules', 'titanium-mail-smtp' ),
-					__( 'WordPress role targeting', 'titanium-mail-smtp' ),
-					__( 'Page and post targeting', 'titanium-mail-smtp' ),
-					__( 'Server-side filtering', 'titanium-mail-smtp' ),
-					__( 'Membership plugin rules', 'titanium-mail-smtp' ),
-					__( 'Linked page protection', 'titanium-mail-smtp' ),
+				'image'    => 'titanium-webp-optimizer.webp',
+				'accent'   => 'purple',
+				'kicker'   => __( 'Image optimization', 'titanium-mail-smtp' ),
+				'title'    => __( 'Titanium Unlimited WebP Optimizer', 'titanium-mail-smtp' ),
+				'features' => array(
+					__( 'Unlimited local WebP conversion', 'titanium-mail-smtp' ),
+					__( 'Automatic conversion for new uploads', 'titanium-mail-smtp' ),
+					__( '1 Click optimization and background queues', 'titanium-mail-smtp' ),
+					__( 'Media Library status database and refresh tools', 'titanium-mail-smtp' ),
+					__( 'Diagnostics and unregistered uploads management', 'titanium-mail-smtp' ),
+					__( 'AVIF and Website Optimization suite in Pro', 'titanium-mail-smtp' ),
 				),
-				'url'         => 'https://wordpress.org/plugins/titanium-advanced-menu-rules/',
+				'url'      => 'https://adminplugins.com/webp-optimizer/',
 			),
 			array(
-				'image'       => 'titanium-webp-optimizer.png',
-				'accent'      => 'purple',
-				'kicker'      => __( 'Modern image optimization', 'titanium-mail-smtp' ),
-				'title'       => __( 'Titanium Unlimited WebP Optimizer', 'titanium-mail-smtp' ),
-				'description' => __( 'Convert new and existing WordPress images to WebP without image limits, keep original files safe, optimize in bulk and track conversion results and storage savings from one clean interface.', 'titanium-mail-smtp' ),
-				'badges'      => array(
-					__( 'Automatic upload conversion', 'titanium-mail-smtp' ),
-					__( 'Unlimited bulk optimizer', 'titanium-mail-smtp' ),
-					__( 'Original file protection', 'titanium-mail-smtp' ),
-					__( 'WebP delivery', 'titanium-mail-smtp' ),
-					__( 'Storage savings', 'titanium-mail-smtp' ),
-					__( 'AVIF tools in Pro', 'titanium-mail-smtp' ),
+				'image'    => 'titanium-secure-downloads.webp',
+				'accent'   => 'cyan',
+				'kicker'   => __( 'Downloads & redirects', 'titanium-mail-smtp' ),
+				'title'    => __( 'Titanium Secure Downloads & Link Redirects', 'titanium-mail-smtp' ),
+				'features' => array(
+					__( 'Destination URLs hidden from button HTML', 'titanium-mail-smtp' ),
+					__( 'Unlimited downloads and redirects', 'titanium-mail-smtp' ),
+					__( 'Complete Button Studio with live preview', 'titanium-mail-smtp' ),
+					__( 'Local file delivery and sharing-link conversion', 'titanium-mail-smtp' ),
+					__( 'Conditional access, passwords, Turnstile and Terms in Pro', 'titanium-mail-smtp' ),
+					__( 'Detailed history and rolling statistics in Pro', 'titanium-mail-smtp' ),
 				),
-				'url'         => 'https://wordpress.org/plugins/titanium-webp-optimizer/',
+				'url'      => 'https://adminplugins.com/titanium-secure-downloads/',
+			),
+			array(
+				'image'    => 'titanium-service-zones.webp',
+				'accent'   => 'blue',
+				'kicker'   => __( 'Selective maintenance', 'titanium-mail-smtp' ),
+				'title'    => __( 'Titanium Service Zones – Maintenance Mode, Coming Soon & Page Control', 'titanium-mail-smtp' ),
+				'features' => array(
+					__( 'Three independent Service Zones in Free', 'titanium-mail-smtp' ),
+					__( 'WordPress Page, exact path and wildcard targeting', 'titanium-mail-smtp' ),
+					__( 'Service Notice or HTTP 503 only where needed', 'titanium-mail-smtp' ),
+					__( 'Impact Preview, Safety Check and conflict detection', 'titanium-mail-smtp' ),
+					__( 'Optional public Service Status page and JSON endpoint', 'titanium-mail-smtp' ),
+					__( 'Scheduling, countdowns and advanced targeting in Pro', 'titanium-mail-smtp' ),
+				),
+				'url'      => 'https://adminplugins.com/titanium-service-zones/',
+			),
+			array(
+				'image'    => 'titanium-error-intelligence.webp',
+				'accent'   => 'orange',
+				'kicker'   => __( 'PHP diagnostics', 'titanium-mail-smtp' ),
+				'title'    => __( 'Titanium Error Intelligence – PHP Error Monitor & Diagnostics', 'titanium-mail-smtp' ),
+				'features' => array(
+					__( 'Grouped critical errors with seven-day intelligence', 'titanium-mail-smtp' ),
+					__( 'Spike, periodic, burst and persistence detection', 'titanium-mail-smtp' ),
+					__( 'Privacy-reduced Request Impact Map', 'titanium-mail-smtp' ),
+					__( 'Version-aware source lifecycle tracking', 'titanium-mail-smtp' ),
+					__( 'Monitoring self-test and live wp-admin alerts', 'titanium-mail-smtp' ),
+					__( 'Local log viewer, file tools and private log location', 'titanium-mail-smtp' ),
+				),
+				'url'      => 'https://adminplugins.com/titanium-error-intelligence/',
+			),
+			array(
+				'image'    => 'titanium-compatibility-control.webp',
+				'accent'   => 'green',
+				'kicker'   => __( 'Plugin compatibility', 'titanium-mail-smtp' ),
+				'title'    => __( 'Titanium Compatibility Control – Rollback, Download & Update History', 'titanium-mail-smtp' ),
+				'features' => array(
+					__( 'WordPress and PHP compatibility metadata on Plugins', 'titanium-mail-smtp' ),
+					__( 'Detailed installed-plugin inventory', 'titanium-mail-smtp' ),
+					__( 'WordPress.org repository health signals', 'titanium-mail-smtp' ),
+					__( 'Local plugin Update History', 'titanium-mail-smtp' ),
+					__( 'Official WordPress.org rollback tools', 'titanium-mail-smtp' ),
+					__( 'Download installed-version ZIPs plus Site Health checks', 'titanium-mail-smtp' ),
+				),
+				'url'      => 'https://adminplugins.com/titanium-compatibility-control/',
+			),
+			array(
+				'image'    => 'titanium-site-watch.svg',
+				'accent'   => 'sitewatch',
+				'kicker'   => __( 'Website monitoring', 'titanium-mail-smtp' ),
+				'title'    => __( 'Titanium Site Watch – Website Monitoring, Downtime & Ecommerce Health Alerts', 'titanium-mail-smtp' ),
+				'features' => array(
+					__( 'Local database, maintenance, AJAX and SSL checks', 'titanium-mail-smtp' ),
+					__( 'External uptime monitoring when connected', 'titanium-mail-smtp' ),
+					__( 'Logged-in protected-page verification', 'titanium-mail-smtp' ),
+					__( 'Critical Content text and Element ID checks', 'titanium-mail-smtp' ),
+					__( 'Dedicated 11-check WooCommerce Health diagnostics', 'titanium-mail-smtp' ),
+					__( 'Email, Telegram and Discord incident alerts', 'titanium-mail-smtp' ),
+				),
+				'url'      => 'https://adminplugins.com/titanium-site-watch/',
 			),
 		);
 	}

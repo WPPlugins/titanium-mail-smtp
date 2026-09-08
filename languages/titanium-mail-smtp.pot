@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Titanium Mail SMTP 1.0.1\n"
+"Project-Id-Version: Titanium Mail SMTP – Smart Routing & Email Delivery 1.0.2\n"
 "Report-Msgid-Bugs-To: https://adminplugins.com/\n"
-"POT-Creation-Date: 2026-07-21 22:11+0000\n"
+"POT-Creation-Date: 2026-09-05 20:34+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -1478,4 +1478,388 @@ msgstr ""
 
 #: includes/class-tmsmtp-more-plugins.php:161
 msgid "AVIF tools in Pro"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth.php:209
+msgid "%1$s OAuth token request failed (HTTP %2$d). %3$s"
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:662
+msgid "%1$s returned HTTP %2$d while sending the email. %3$s"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:277
+msgid "%s is connected."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:277
+msgid "%s is not connected yet. Save these settings, then connect the account."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:591
+msgid "A Smart Routing condition is empty, invalid, or longer than 500 characters. No changes were saved."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:574
+msgid "A Smart Routing route is invalid. No changes were saved."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:452
+msgid "Brevo’s API does not support WordPress inline embeds. Use a regular attachment or another mailer."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1694 includes/class-tmsmtp-plugin.php:2168
+msgid "Choose whether to display current prices"
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:771 includes/class-tmsmtp-free-routing.php:772 includes/class-tmsmtp-plugin.php:2309 includes/class-tmsmtp-plugin.php:2310
+msgid "Client ID"
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:769 includes/class-tmsmtp-free-routing.php:770
+msgid "Client Secret"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:289
+msgid "Connect account"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2168
+msgid "Current price display"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1792
+msgid "Current price loading is disabled."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2168
+msgid "Current prices are disabled by default. Enabling them allows this site to request public pricing from AdminPlugins.com and sends only source=plugin. No email settings, messages, credentials, user details, passwords, or license keys are added. You can disable price loading again at any time. Upgrade Now continues to open the Freemius checkout even while prices are hidden."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1693 includes/class-tmsmtp-plugin.php:2168
+msgid "Current prices are enabled"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1691 includes/class-tmsmtp-plugin.php:2103
+msgid "DISABLE CURRENT PRICES"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:302
+msgid "Disconnect"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1439 includes/class-tmsmtp-plugin.php:1496
+msgid "DNS"
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:583
+msgid "Each Smart Routing group must contain 1 to 20 conditions. No changes were saved."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:578
+msgid "Each Smart Routing route must contain 1 to 20 condition groups. No changes were saved."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1690 includes/class-tmsmtp-plugin.php:2104
+msgid "ENABLE CURRENT PRICES"
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:535
+msgid "Enter a valid Microsoft tenant for the Additional Connection."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1315
+msgid "Enter a valid Microsoft tenant such as common, organizations, consumers, or a tenant ID."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:537
+msgid "Enter the Gmail OAuth Client ID and Client Secret, save the Additional Connection, then connect the Google account."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1320
+msgid "Enter the Gmail OAuth Client ID and Client Secret, save the connection, then connect the Google account."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:541
+msgid "Enter the Microsoft OAuth Client ID and Client Secret, save the Additional Connection, then connect the Microsoft account."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1328
+msgid "Enter the Microsoft OAuth Client ID and Client Secret, save the connection, then connect the Microsoft account."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:773
+msgid "Envelope sender for Other SMTP. Developers can override it per email with the tmsmtp_return_path filter."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2311
+msgid "Envelope sender for WordPress default mail and Other SMTP. Leave empty to keep the existing behavior. Developers can override it per email with the tmsmtp_return_path filter."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:755 includes/class-tmsmtp-plugin.php:2290
+msgid "Gmail / Google Workspace (OAuth 2.0)"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:700
+msgid "Gmail is selected, but the OAuth app is not fully configured or the Google account is not connected."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:771 includes/class-tmsmtp-plugin.php:2309
+msgid "Gmail OAuth 2.0"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:274
+msgid "Google account"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:233
+msgid "Google account connected successfully."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:202 includes/class-tmsmtp-oauth-controller.php:208
+msgid "Invalid request"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1120
+msgid "License & Plans"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1480
+msgid "Mail SMTP"
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:755 includes/class-tmsmtp-plugin.php:2291
+msgid "Microsoft 365 / Outlook (OAuth 2.0)"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:703
+msgid "Microsoft 365 is selected, but the OAuth app is not fully configured, the tenant is invalid, or the Microsoft account is not connected."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:772 includes/class-tmsmtp-plugin.php:2310
+msgid "Microsoft 365 OAuth 2.0"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:274
+msgid "Microsoft account"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:233
+msgid "Microsoft account connected successfully."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:259
+msgid "OAuth account disconnected."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:225
+msgid "OAuth authorization was not completed: %s"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:173
+msgid "OAuth Client ID and Client Secret are required before connecting the account."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth.php:91
+msgid "OAuth Client ID and Client Secret are required."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1545
+msgid "OAuth connection could not be updated."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1545
+msgid "OAuth connection updated."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:162 includes/class-tmsmtp-oauth-controller.php:215 includes/class-tmsmtp-oauth-controller.php:251
+msgid "Permission denied"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:289
+msgid "Reconnect account"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:276
+msgid "Redirect URI:"
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:773 includes/class-tmsmtp-plugin.php:2311
+msgid "Return Path"
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:168
+msgid "Save the OAuth connection settings before connecting the account."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1692 includes/class-tmsmtp-plugin.php:2104
+msgid "SHOW CURRENT PRICE"
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:567
+msgid "Smart Routing accepts a maximum of 50 routes. No changes were saved."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:594
+msgid "Smart Routing accepts a maximum of 500 conditions in total. No changes were saved."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:897
+msgid "The email body exceeds Postmark’s 5 MB body limit."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:263 includes/class-tmsmtp-api-mailers.php:294 includes/class-tmsmtp-api-mailers.php:627
+msgid "The email exceeds %s’s message size limit."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:539
+msgid "The email exceeds Mailgun’s message size limit."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:905 includes/class-tmsmtp-plugin.php:925
+msgid "The email exceeds Postmark’s 10 MB encoded message limit."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:699
+msgid "The Gmail request could not be encoded."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth.php:63 includes/class-tmsmtp-oauth.php:106 includes/class-tmsmtp-oauth.php:156
+msgid "The Microsoft tenant value is invalid."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:259
+msgid "The OAuth account could not be disconnected."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth.php:142
+msgid "The OAuth account is not connected. Save the credentials and connect the account first."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth.php:85
+msgid "The OAuth authorization code is missing or invalid."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth.php:42
+msgid "The OAuth authorization request is incomplete."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth.php:129
+msgid "The OAuth provider is invalid."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:215
+msgid "The OAuth request does not belong to the current administrator."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:208
+msgid "The OAuth request expired or was already used."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:202
+msgid "The OAuth state is missing."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:235
+msgid "The OAuth tokens could not be saved."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth.php:120
+msgid "The provider did not return a refresh token. Reconnect the account and grant offline access."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:267
+msgid "There is not enough PHP memory to safely build the %s email."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:47
+msgid "Titanium Mail SMTP routes WordPress email through the delivery service selected and configured by an administrator. Depending on the selected provider, sender and recipient addresses, subject, message content, headers, attachments and provider authentication data can be transmitted to Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Gmail / Google Workspace, Microsoft 365 / Outlook, or the configured SMTP server. Gmail and Microsoft OAuth credentials and tokens are stored locally in WordPress so the site can refresh access and send mail. The Free version does not intentionally keep a persistent full copy of normal sent email after delivery. See the plugin readme External services section for the circumstances, service links, terms and privacy policies."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:162
+msgid "You are not allowed to connect this OAuth account."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:251
+msgid "You are not allowed to disconnect this OAuth connection."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:674
+msgid "Reconnect the Microsoft account so Titanium Mail SMTP can obtain the Mail.ReadWrite permission required for draft and large-attachment delivery."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:746
+msgid "The Microsoft 365 attachment %s exceeds the 150 MB Graph upload-session limit."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:784
+msgid "The Microsoft 365 message body is too large to create a Graph draft safely."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:796
+msgid "Microsoft 365 created a draft but did not return its message ID."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:843
+msgid "The Microsoft 365 attachment request could not be encoded."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:866
+msgid "The Microsoft 365 upload-session request could not be encoded."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:884
+msgid "Microsoft 365 did not return a valid HTTPS upload-session URL."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:901
+msgid "The Microsoft 365 attachment upload could not read the next file range."
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:930
+msgid "Microsoft 365 returned HTTP %1$d while uploading an attachment. %2$s"
+msgstr ""
+
+#: includes/class-tmsmtp-api-mailers.php:936
+msgid "Microsoft 365 did not confirm the next expected attachment byte range."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:188
+msgid "The OAuth security state could not be saved. No connection request was sent to the provider."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:261
+msgid "The OAuth disconnect request could not be verified."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:272
+msgid "The local OAuth tokens could not be removed from this site."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:274
+msgid "Microsoft OAuth tokens were removed from this site. Microsoft account consent may remain and can be revoked from your Microsoft account."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:276
+msgid "Google OAuth tokens were removed from this site, but Google authorization revocation could not be confirmed."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:278
+msgid "Google OAuth tokens were removed and the Google authorization was revoked."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:299
+msgid "Microsoft requests Mail.Send for delivery, Mail.ReadWrite for draft and large-attachment upload sessions, and offline access for token refresh."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth-controller.php:301
+msgid "Google requests the Gmail send-only permission and offline access for token refresh."
+msgstr ""
+
+#: includes/class-tmsmtp-oauth.php:216
+msgid "Google token revocation could not be confirmed. The local OAuth tokens can still be removed from this site."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:47
+msgid "Titanium Mail SMTP routes WordPress email through the delivery service selected and configured by an administrator. Depending on the selected provider, sender and recipient addresses, subject, message content, headers, attachments and provider authentication data can be transmitted to Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Gmail / Google Workspace, Microsoft 365 / Outlook, or the configured SMTP server. Gmail and Microsoft OAuth credentials and tokens are stored locally in WordPress so the site can refresh access and send mail. Microsoft OAuth requests Mail.Send and Mail.ReadWrite; the plugin uses Mail.ReadWrite to create temporary outgoing drafts and attach files through Microsoft Graph when the message cannot use the small direct-send path, and it does not intentionally read existing mailbox messages. An administrator-triggered Google Disconnect also sends the saved Google OAuth token to Google's revocation endpoint before local tokens are removed. The Free version does not intentionally keep a persistent full copy of normal sent email after delivery. See the plugin readme External services section for the circumstances, service links, terms and privacy policies."
 msgstr ""

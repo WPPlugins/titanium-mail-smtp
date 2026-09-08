@@ -25625,11 +25625,11 @@
                 if ( ! is_array( $icons ) || 0 === count( $icons ) ) {
                     if ( ! WP_FS__IS_LOCALHOST && $this->is_theme() ) {
                         $icons = array(
-                            fs_normalize_path( $img_dir . '/theme-icon.png' )
+                            fs_normalize_path( $img_dir . '/theme-icon.webp' )
                         );
                     } else {
                         $icon_found = false;
-                        $local_path = fs_normalize_path( "{$img_dir}/{$this->_slug}.png" );
+                        $local_path = fs_normalize_path( "{$img_dir}/{$this->_slug}.webp" );
 
                         if ( ! function_exists( 'get_filesystem_method' ) ) {
                             require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -25703,10 +25703,10 @@
                             // No icons found, fallback to default icon.
                             if ( $have_write_permissions ) {
                                 // If have write permissions, copy default icon.
-                                copy( fs_normalize_path( $img_dir . "/{$this->_module_type}-icon.png" ), $local_path );
+                                copy( fs_normalize_path( $img_dir . "/{$this->_module_type}-icon.webp" ), $local_path );
                             } else {
                                 // If doesn't have write permissions, use default icon path.
-                                $local_path = fs_normalize_path( $img_dir . "/{$this->_module_type}-icon.png" );
+                                $local_path = fs_normalize_path( $img_dir . "/{$this->_module_type}-icon.webp" );
                             }
                         }
 

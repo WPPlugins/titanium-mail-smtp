@@ -6,6 +6,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class TMSMTP_API_Mailers {
+	const MICROSOFT_DIRECT_PAYLOAD_BYTES   = 3 * MB_IN_BYTES;
+	const MICROSOFT_SIMPLE_ATTACHMENT_MAX = 3000000; // Microsoft Graph documents the simple attachment path as strictly under 3 MB.
+	const MICROSOFT_ATTACHMENT_MAX        = 150000000; // Microsoft Graph upload sessions support files up to 150 MB; tenant message-size policy can be lower.
+	const MICROSOFT_UPLOAD_CHUNK_BYTES    = 12 * 320 * 1024; // 3.75 MiB: below the 4 MB Outlook limit and aligned to Graph SDK slice guidance.
+
 
 	public static function send( $connection, $atts ) {
 		$mailer = isset( $connection['mailer'] ) && is_scalar( $connection['mailer'] ) ? sanitize_key( (string) $connection['mailer'] ) : '';
@@ -19,6 +24,10 @@ final class TMSMTP_API_Mailers {
 				return self::send_brevo( $connection, $atts );
 			case 'amazonses':
 				return self::send_amazon_ses( $connection, $atts );
+			case 'gmail':
+				return self::send_gmail( $connection, $atts );
+			case 'microsoft':
+				return self::send_microsoft( $connection, $atts );
 		}
 
 		return new WP_Error( 'tmsmtp_api_mailer', __( 'Unsupported API mailer.', 'titanium-mail-smtp' ), $atts );
@@ -559,17 +568,24 @@ final class TMSMTP_API_Mailers {
 		return new WP_Error( 'tmsmtp_mailgun', sprintf( /* translators: 1: HTTP status code, 2: response message. */ __( 'Mailgun returned HTTP %1$d: %2$s', 'titanium-mail-smtp' ), $code, wp_strip_all_tags( wp_remote_retrieve_body( $response ) ) ), $atts );
 	}
 
-	private static function raw_mime( $connection, $atts ) {
+	private static function raw_mime( $connection, $atts, $provider = 'Amazon SES', $limit = 41943040 ) {
 		$parts = self::parts( $connection, $atts );
 		if ( is_wp_error( $parts ) ) {
 			return $parts;
 		}
+		return self::raw_mime_from_parts( $parts, $atts, $provider, $limit, true );
+	}
+
+	private static function raw_mime_from_parts( $parts, $atts, $provider, $limit, $include_attachments = true ) {
+		$parts = is_array( $parts ) ? $parts : array();
 		if ( empty( $parts['to'] ) && empty( $parts['cc'] ) && empty( $parts['bcc'] ) ) {
-			return new WP_Error( 'tmsmtp_ses_recipients', __( 'No valid recipient was provided.', 'titanium-mail-smtp' ), $atts );
+			return new WP_Error( 'tmsmtp_api_recipients', __( 'No valid recipient was provided.', 'titanium-mail-smtp' ), $atts );
 		}
 
-		$estimate = strlen( $parts['html'] . $parts['text'] . $parts['subject'] ) + self::encoded_files_size( $parts['attachments'] ) + 4096;
-		$valid    = self::validate_size( $estimate, 40 * MB_IN_BYTES, $estimate * 4, 'Amazon SES', $atts );
+		$attachments = $include_attachments && isset( $parts['attachments'] ) && is_array( $parts['attachments'] ) ? $parts['attachments'] : array();
+		$estimate     = strlen( (string) ( $parts['html'] ?? '' ) . (string) ( $parts['text'] ?? '' ) . (string) ( $parts['subject'] ?? '' ) ) + self::encoded_files_size( $attachments ) + 4096;
+		$limit        = max( MB_IN_BYTES, absint( $limit ) );
+		$valid        = self::validate_size( $estimate, $limit, $estimate * 4, $provider, $atts );
 		if ( is_wp_error( $valid ) ) {
 			return $valid;
 		}
@@ -607,7 +623,7 @@ final class TMSMTP_API_Mailers {
 			} else {
 				$mail->Body = $parts['text'];
 			}
-			foreach ( $parts['attachments'] as $file ) {
+			foreach ( $attachments as $file ) {
 				if ( $file['inline'] ) {
 					$mail->addEmbeddedImage( $file['path'], preg_replace( '/^cid:/i', '', $file['cid'] ?: $file['name'] ), $file['name'], 'base64', $file['type'] );
 				} else {
@@ -615,16 +631,346 @@ final class TMSMTP_API_Mailers {
 				}
 			}
 			if ( ! $mail->preSend() ) {
-				return new WP_Error( 'tmsmtp_ses_mime', __( 'Could not build the MIME message.', 'titanium-mail-smtp' ), $atts );
+				return new WP_Error( 'tmsmtp_api_mime', __( 'Could not build the MIME message.', 'titanium-mail-smtp' ), $atts );
 			}
 			$raw = $mail->getSentMIMEMessage();
-			if ( strlen( $raw ) > 40 * MB_IN_BYTES ) {
-				return new WP_Error( 'tmsmtp_amazonses_message_too_large', __( 'The email exceeds Amazon SES’s message size limit.', 'titanium-mail-smtp' ), $atts );
+			if ( strlen( $raw ) > $limit ) {
+				return new WP_Error( 'tmsmtp_api_message_too_large', sprintf( /* translators: %s: provider name. */ __( 'The email exceeds %s’s message size limit.', 'titanium-mail-smtp' ), $provider ), $atts );
 			}
 			return $raw;
 		} catch ( Throwable $exception ) {
-			return new WP_Error( 'tmsmtp_ses_mime', $exception->getMessage(), $atts );
+			return new WP_Error( 'tmsmtp_api_mime', $exception->getMessage(), $atts );
 		}
+	}
+
+	private static function oauth_request( $provider, $connection, $atts, $url, $content_type, $body, $expected_codes ) {
+		$response = self::oauth_request_response( $provider, $connection, $atts, 'POST', $url, $content_type, $body, $expected_codes );
+		return is_wp_error( $response ) ? $response : true;
+	}
+
+	private static function oauth_request_response( $provider, $connection, $atts, $method, $url, $content_type, $body, $expected_codes, $extra_headers = array() ) {
+		$token = TMSMTP_OAuth::access_token( $provider, $connection, false );
+		if ( is_wp_error( $token ) ) {
+			return new WP_Error( $token->get_error_code(), $token->get_error_message(), $atts );
+		}
+		$response = self::oauth_http_request( $method, $url, $content_type, $body, $token, $extra_headers );
+		$code     = is_wp_error( $response ) ? 0 : wp_remote_retrieve_response_code( $response );
+		if ( 401 === $code ) {
+			$token = TMSMTP_OAuth::access_token( $provider, $connection, true );
+			if ( ! is_wp_error( $token ) ) {
+				$response = self::oauth_http_request( $method, $url, $content_type, $body, $token, $extra_headers );
+				$code     = is_wp_error( $response ) ? 0 : wp_remote_retrieve_response_code( $response );
+			}
+		}
+		if ( is_wp_error( $response ) ) {
+			return new WP_Error( $response->get_error_code(), $response->get_error_message(), $atts );
+		}
+		if ( in_array( absint( $code ), (array) $expected_codes, true ) ) {
+			return $response;
+		}
+		$message = sanitize_text_field( wp_strip_all_tags( wp_remote_retrieve_body( $response ) ) );
+		$message = function_exists( 'mb_substr' ) ? mb_substr( $message, 0, 500 ) : substr( $message, 0, 500 );
+		if ( 'microsoft' === $provider && in_array( absint( $code ), array( 401, 403 ), true ) && false !== strpos( $url, '/messages' ) ) {
+			$message = trim( $message . ' ' . __( 'Reconnect the Microsoft account so Titanium Mail SMTP can obtain the Mail.ReadWrite permission required for draft and large-attachment delivery.', 'titanium-mail-smtp' ) );
+		}
+		return new WP_Error(
+			'tmsmtp_oauth_send',
+			sprintf(
+				/* translators: 1: provider name, 2: HTTP status code, 3: provider response. */
+				__( '%1$s returned HTTP %2$d while sending the email. %3$s', 'titanium-mail-smtp' ),
+				'gmail' === $provider ? 'Gmail' : 'Microsoft 365',
+				absint( $code ),
+				$message
+			),
+			$atts
+		);
+	}
+
+	private static function oauth_http_request( $method, $url, $content_type, $body, $token, $extra_headers = array() ) {
+		$headers = array_merge(
+			array(
+				'Authorization' => 'Bearer ' . $token,
+				'Accept'        => 'application/json',
+				'Content-Type'  => $content_type,
+			),
+			is_array( $extra_headers ) ? $extra_headers : array()
+		);
+		return wp_remote_request(
+			$url,
+			array(
+				'method'              => strtoupper( (string) $method ),
+				'timeout'             => 30,
+				'redirection'         => 0,
+				'limit_response_size' => 262144,
+				'headers'             => $headers,
+				'body'                => $body,
+			)
+		);
+	}
+
+	private static function send_gmail( $connection, $atts ) {
+		$raw = self::raw_mime( $connection, $atts, 'Gmail', 25 * MB_IN_BYTES );
+		if ( is_wp_error( $raw ) ) {
+			return $raw;
+		}
+		$payload = wp_json_encode(
+			array(
+				'raw' => rtrim( strtr( base64_encode( $raw ), '+/', '-_' ), '=' ),
+			)
+		);
+		if ( false === $payload ) {
+			return new WP_Error( 'tmsmtp_gmail_json', __( 'The Gmail request could not be encoded.', 'titanium-mail-smtp' ), $atts );
+		}
+		return self::oauth_request(
+			'gmail',
+			$connection,
+			$atts,
+			'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+			'application/json',
+			$payload,
+			array( 200 )
+		);
+	}
+
+	private static function send_microsoft( $connection, $atts ) {
+		$parts = self::parts( $connection, $atts );
+		if ( is_wp_error( $parts ) ) {
+			return $parts;
+		}
+		foreach ( $parts['attachments'] as $file ) {
+			if ( (int) $file['size'] > self::MICROSOFT_ATTACHMENT_MAX ) {
+				return new WP_Error(
+					'tmsmtp_microsoft_attachment_too_large',
+					sprintf(
+						/* translators: %s: attachment file name. */
+						__( 'The Microsoft 365 attachment %s exceeds the 150 MB Graph upload-session limit.', 'titanium-mail-smtp' ),
+						$file['name']
+					),
+					$atts
+				);
+			}
+		}
+
+		$direct_estimate = strlen( $parts['html'] . $parts['text'] . $parts['subject'] ) + self::encoded_files_size( $parts['attachments'] ) + 4096;
+		$direct_estimate = (int) ( 4 * ceil( $direct_estimate / 3 ) );
+		if ( $direct_estimate <= self::MICROSOFT_DIRECT_PAYLOAD_BYTES ) {
+			$raw = self::raw_mime_from_parts( $parts, $atts, 'Microsoft 365', self::MICROSOFT_DIRECT_PAYLOAD_BYTES, true );
+			if ( ! is_wp_error( $raw ) ) {
+				$encoded = base64_encode( $raw );
+				if ( strlen( $encoded ) <= self::MICROSOFT_DIRECT_PAYLOAD_BYTES ) {
+					return self::oauth_request(
+						'microsoft',
+						$connection,
+						$atts,
+						'https://graph.microsoft.com/v1.0/me/sendMail',
+						'text/plain',
+						$encoded,
+						array( 202 )
+					);
+				}
+			}
+		}
+
+		return self::send_microsoft_via_draft( $connection, $atts, $parts );
+	}
+
+	private static function send_microsoft_via_draft( $connection, $atts, $parts ) {
+		$raw = self::raw_mime_from_parts( $parts, $atts, 'Microsoft 365', self::MICROSOFT_DIRECT_PAYLOAD_BYTES, false );
+		if ( is_wp_error( $raw ) ) {
+			return $raw;
+		}
+		$encoded = base64_encode( $raw );
+		if ( strlen( $encoded ) > self::MICROSOFT_DIRECT_PAYLOAD_BYTES ) {
+			return new WP_Error( 'tmsmtp_microsoft_body_too_large', __( 'The Microsoft 365 message body is too large to create a Graph draft safely.', 'titanium-mail-smtp' ), $atts );
+		}
+
+		$draft_response = self::oauth_request_response(
+			'microsoft', $connection, $atts, 'POST', 'https://graph.microsoft.com/v1.0/me/messages', 'text/plain', $encoded, array( 201 )
+		);
+		if ( is_wp_error( $draft_response ) ) {
+			return $draft_response;
+		}
+		$draft_data = json_decode( wp_remote_retrieve_body( $draft_response ), true );
+		$draft_id   = is_array( $draft_data ) && isset( $draft_data['id'] ) && is_scalar( $draft_data['id'] ) ? trim( (string) $draft_data['id'] ) : '';
+		if ( '' === $draft_id ) {
+			return new WP_Error( 'tmsmtp_microsoft_draft_id', __( 'Microsoft 365 created a draft but did not return its message ID.', 'titanium-mail-smtp' ), $atts );
+		}
+
+		foreach ( $parts['attachments'] as $file ) {
+			$result = (int) $file['size'] < self::MICROSOFT_SIMPLE_ATTACHMENT_MAX
+				? self::microsoft_attach_small_file( $connection, $atts, $draft_id, $file )
+				: self::microsoft_attach_large_file( $connection, $atts, $draft_id, $file );
+			if ( is_wp_error( $result ) ) {
+				self::microsoft_delete_draft( $connection, $atts, $draft_id );
+				return $result;
+			}
+		}
+
+		$send = self::oauth_request_response(
+			'microsoft',
+			$connection,
+			$atts,
+			'POST',
+			'https://graph.microsoft.com/v1.0/me/messages/' . rawurlencode( $draft_id ) . '/send',
+			'application/json',
+			'',
+			array( 202 )
+		);
+		if ( is_wp_error( $send ) ) {
+			self::microsoft_delete_draft( $connection, $atts, $draft_id );
+			return $send;
+		}
+		return true;
+	}
+
+	private static function microsoft_attach_small_file( $connection, $atts, $draft_id, $file ) {
+		$content = file_get_contents( $file['path'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Graph requires the sub-3 MB attachment bytes in one JSON request.
+		if ( false === $content ) {
+			return new WP_Error( 'tmsmtp_attachment_read_failed', sprintf( /* translators: %s: attachment file name. */ __( 'The email attachment could not be read: %s', 'titanium-mail-smtp' ), $file['name'] ), $atts );
+		}
+		$item = array(
+			'@odata.type'  => '#microsoft.graph.fileAttachment',
+			'name'         => $file['name'],
+			'contentType'  => $file['type'],
+			'contentBytes' => base64_encode( $content ),
+			'isInline'     => ! empty( $file['inline'] ),
+		);
+		if ( ! empty( $file['inline'] ) ) {
+			$item['contentId'] = preg_replace( '/^cid:/i', '', $file['cid'] ?: $file['name'] );
+		}
+		$json = wp_json_encode( $item );
+		if ( false === $json ) {
+			return new WP_Error( 'tmsmtp_microsoft_attachment_json', __( 'The Microsoft 365 attachment request could not be encoded.', 'titanium-mail-smtp' ), $atts );
+		}
+		$response = self::oauth_request_response(
+			'microsoft', $connection, $atts, 'POST', 'https://graph.microsoft.com/v1.0/me/messages/' . rawurlencode( $draft_id ) . '/attachments', 'application/json', $json, array( 201 )
+		);
+		return is_wp_error( $response ) ? $response : true;
+	}
+
+	private static function microsoft_attach_large_file( $connection, $atts, $draft_id, $file ) {
+		$attachment_item = array(
+			'AttachmentItem' => array(
+				'attachmentType' => 'file',
+				'name'           => $file['name'],
+				'size'           => (int) $file['size'],
+				'contentType'    => $file['type'],
+				'isInline'       => ! empty( $file['inline'] ),
+			),
+		);
+		if ( ! empty( $file['inline'] ) ) {
+			$attachment_item['AttachmentItem']['contentId'] = preg_replace( '/^cid:/i', '', $file['cid'] ?: $file['name'] );
+		}
+		$json = wp_json_encode( $attachment_item );
+		if ( false === $json ) {
+			return new WP_Error( 'tmsmtp_microsoft_upload_json', __( 'The Microsoft 365 upload-session request could not be encoded.', 'titanium-mail-smtp' ), $atts );
+		}
+		$session_response = self::oauth_request_response(
+			'microsoft',
+			$connection,
+			$atts,
+			'POST',
+			'https://graph.microsoft.com/v1.0/me/messages/' . rawurlencode( $draft_id ) . '/attachments/createUploadSession',
+			'application/json',
+			$json,
+			array( 201 )
+		);
+		if ( is_wp_error( $session_response ) ) {
+			return $session_response;
+		}
+		$session_data = json_decode( wp_remote_retrieve_body( $session_response ), true );
+		$upload_url   = is_array( $session_data ) && isset( $session_data['uploadUrl'] ) && is_scalar( $session_data['uploadUrl'] ) ? trim( (string) $session_data['uploadUrl'] ) : '';
+		if ( '' === $upload_url || ! wp_http_validate_url( $upload_url ) || 'https' !== strtolower( (string) wp_parse_url( $upload_url, PHP_URL_SCHEME ) ) ) {
+			return new WP_Error( 'tmsmtp_microsoft_upload_url', __( 'Microsoft 365 did not return a valid HTTPS upload-session URL.', 'titanium-mail-smtp' ), $atts );
+		}
+
+		$handle = fopen( $file['path'], 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Byte-range streaming is required for Graph upload sessions and avoids loading large files into PHP memory.
+		if ( false === $handle ) {
+			self::microsoft_cancel_upload_session( $upload_url );
+			return new WP_Error( 'tmsmtp_attachment_read_failed', sprintf( /* translators: %s: attachment file name. */ __( 'The email attachment could not be read: %s', 'titanium-mail-smtp' ), $file['name'] ), $atts );
+		}
+
+		$offset = 0;
+		$total  = (int) $file['size'];
+		try {
+			while ( $offset < $total ) {
+				$length = min( self::MICROSOFT_UPLOAD_CHUNK_BYTES, $total - $offset );
+				$chunk  = fread( $handle, $length ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- Sequential byte-range streaming for the provider upload session.
+				if ( false === $chunk || strlen( $chunk ) !== $length ) {
+					self::microsoft_cancel_upload_session( $upload_url );
+					return new WP_Error( 'tmsmtp_microsoft_upload_read', __( 'The Microsoft 365 attachment upload could not read the next file range.', 'titanium-mail-smtp' ), $atts );
+				}
+				$end      = $offset + $length - 1;
+				$response = wp_safe_remote_request(
+					$upload_url,
+					array(
+						'method'              => 'PUT',
+						'timeout'             => 60,
+						'redirection'         => 0,
+						'limit_response_size' => 262144,
+						'headers'             => array(
+							'Content-Length' => (string) $length,
+							'Content-Range'  => 'bytes ' . $offset . '-' . $end . '/' . $total,
+							'Content-Type'   => 'application/octet-stream',
+						),
+						'body'                => $chunk,
+					)
+				);
+				if ( is_wp_error( $response ) ) {
+					self::microsoft_cancel_upload_session( $upload_url );
+					return new WP_Error( $response->get_error_code(), $response->get_error_message(), $atts );
+				}
+				$code      = absint( wp_remote_retrieve_response_code( $response ) );
+				$is_final  = $end + 1 >= $total;
+				$body      = wp_remote_retrieve_body( $response );
+				$body_data = '' !== $body ? json_decode( $body, true ) : array();
+				if ( ( $is_final && 201 !== $code ) || ( ! $is_final && 200 !== $code ) ) {
+					self::microsoft_cancel_upload_session( $upload_url );
+					$message = sanitize_text_field( wp_strip_all_tags( $body ) );
+					return new WP_Error( 'tmsmtp_microsoft_upload', sprintf( /* translators: 1: HTTP status code, 2: provider response. */ __( 'Microsoft 365 returned HTTP %1$d while uploading an attachment. %2$s', 'titanium-mail-smtp' ), $code, $message ), $atts );
+				}
+				if ( ! $is_final ) {
+					$expected = isset( $body_data['nextExpectedRanges'][0] ) && is_scalar( $body_data['nextExpectedRanges'][0] ) ? (string) $body_data['nextExpectedRanges'][0] : '';
+					if ( ! preg_match( '/^(\d+)/', $expected, $matches ) || (int) $matches[1] !== $end + 1 ) {
+						self::microsoft_cancel_upload_session( $upload_url );
+						return new WP_Error( 'tmsmtp_microsoft_upload_range', __( 'Microsoft 365 did not confirm the next expected attachment byte range.', 'titanium-mail-smtp' ), $atts );
+					}
+				}
+				$offset = $end + 1;
+			}
+		} finally {
+			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the read-only streaming handle used for Graph byte ranges.
+		}
+		return true;
+	}
+
+	private static function microsoft_cancel_upload_session( $upload_url ) {
+		if ( '' === $upload_url || 'https' !== strtolower( (string) wp_parse_url( $upload_url, PHP_URL_SCHEME ) ) ) {
+			return;
+		}
+		wp_safe_remote_request(
+			$upload_url,
+			array(
+				'method'              => 'DELETE',
+				'timeout'             => 15,
+				'redirection'         => 0,
+				'limit_response_size' => 65536,
+			)
+		);
+	}
+
+	private static function microsoft_delete_draft( $connection, $atts, $draft_id ) {
+		$response = self::oauth_request_response(
+			'microsoft',
+			$connection,
+			$atts,
+			'DELETE',
+			'https://graph.microsoft.com/v1.0/me/messages/' . rawurlencode( $draft_id ),
+			'application/json',
+			'',
+			array( 204 )
+		);
+		return ! is_wp_error( $response );
 	}
 
 	private static function send_amazon_ses( $connection, $atts ) {
@@ -644,7 +990,7 @@ final class TMSMTP_API_Mailers {
 		if ( is_wp_error( $valid ) ) {
 			return $valid;
 		}
-		$host    = 'email.' . $region . '.amazonaws.com';
+		$host    = 'email.' . $region . '.amazonaws.com'; // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Amazon SES API endpoint, not a remotely loaded static asset.
 		$url     = 'https://' . $host . '/v2/email/outbound-emails';
 		$payload = wp_json_encode( array( 'Content' => array( 'Raw' => array( 'Data' => base64_encode( $raw ) ) ) ) );
 		if ( false === $payload ) {
