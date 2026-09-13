@@ -41,6 +41,8 @@ final class TMSMTP_Free_Routing {
 			'from_name' => get_bloginfo( 'name' ),
 			'force_from_email' => 1,
 			'force_from_name' => 1,
+			'reply_to' => '',
+			'force_reply_to' => 0,
 			'return_path' => '',
 			'gmail_client_id' => '',
 			'gmail_client_secret' => '',
@@ -118,6 +120,8 @@ final class TMSMTP_Free_Routing {
 			'from_name' => sanitize_text_field( $scalar( $connection['from_name'] ) ),
 			'force_from_email' => empty( $connection['force_from_email'] ) ? 0 : 1,
 			'force_from_name' => empty( $connection['force_from_name'] ) ? 0 : 1,
+			'reply_to' => sanitize_email( $scalar( $connection['reply_to'] ?? '' ) ),
+			'force_reply_to' => empty( $connection['force_reply_to'] ) ? 0 : 1,
 			'return_path' => sanitize_email( $scalar( $connection['return_path'] ?? '' ) ),
 			'gmail_client_id' => sanitize_text_field( $scalar( $connection['gmail_client_id'] ?? '' ) ),
 			'gmail_client_secret' => $scalar( $connection['gmail_client_secret'] ?? '' ),
@@ -476,6 +480,8 @@ final class TMSMTP_Free_Routing {
 			'from_name' => sanitize_text_field( $scalar( $submitted['from_name'] ?? '' ) ),
 			'force_from_email' => empty( $submitted['force_from_email'] ) ? 0 : 1,
 			'force_from_name' => empty( $submitted['force_from_name'] ) ? 0 : 1,
+			'reply_to' => sanitize_email( $scalar( $submitted['reply_to'] ?? '' ) ),
+			'force_reply_to' => empty( $submitted['force_reply_to'] ) ? 0 : 1,
 			'return_path' => sanitize_email( $scalar( $submitted['return_path'] ?? '' ) ),
 			'gmail_client_id' => sanitize_text_field( $scalar( $submitted['gmail_client_id'] ?? '' ) ),
 			'gmail_client_secret' => $this->sanitize_secret( $submitted['gmail_client_secret'] ?? null, $saved['gmail_client_secret'], array_key_exists( 'gmail_client_secret', $submitted ) ),
@@ -522,6 +528,8 @@ final class TMSMTP_Free_Routing {
 		$connection = $this->apply_constants( $this->normalize_connection( $connection ) );
 		$mailer = is_scalar( $submitted['mailer'] ?? '' ) ? sanitize_key( (string) $submitted['mailer'] ) : '';
 		if ( ! in_array( $mailer, array( 'gmail', 'microsoft', 'postmark', 'amazonses', 'sendgrid', 'mailgun', 'brevo', 'smtp' ), true ) ) { return new WP_Error( 'tmsmtp_free_routing_mailer', __( 'Select a valid mailer for the Additional Connection.', 'titanium-mail-smtp' ) ); }
+		$raw_reply_to = is_scalar( $submitted['reply_to'] ?? '' ) ? trim( (string) $submitted['reply_to'] ) : '';
+		if ( '' !== $raw_reply_to && ! is_email( $connection['reply_to'] ) ) { return new WP_Error( 'tmsmtp_free_routing_reply_to', __( 'Enter a valid Reply-To email address for the Additional Connection or leave it empty.', 'titanium-mail-smtp' ) ); }
 		$raw_from_email = is_scalar( $submitted['from_email'] ?? '' ) ? trim( (string) $submitted['from_email'] ) : '';
 		if ( '' !== $raw_from_email && ! is_email( $connection['from_email'] ) ) { return new WP_Error( 'tmsmtp_free_routing_from', __( 'Enter a valid From Email address for the Additional Connection.', 'titanium-mail-smtp' ) ); }
 		if ( 'mailgun' === $mailer ) {
@@ -755,6 +763,7 @@ final class TMSMTP_Free_Routing {
 		$this->row( __( 'Mailer', 'titanium-mail-smtp' ), '<select class="tms-select-medium tms-mailer-select" name="' . $p . '[mailer]"><option value="gmail" ' . selected( $c['mailer'], 'gmail', false ) . '>' . esc_html__( 'Gmail / Google Workspace (OAuth 2.0)', 'titanium-mail-smtp' ) . '</option><option value="microsoft" ' . selected( $c['mailer'], 'microsoft', false ) . '>' . esc_html__( 'Microsoft 365 / Outlook (OAuth 2.0)', 'titanium-mail-smtp' ) . '</option><option value="postmark" ' . selected( $c['mailer'], 'postmark', false ) . '>Postmark</option><option value="amazonses" ' . selected( $c['mailer'], 'amazonses', false ) . '>Amazon SES</option><option value="sendgrid" ' . selected( $c['mailer'], 'sendgrid', false ) . '>SendGrid</option><option value="mailgun" ' . selected( $c['mailer'], 'mailgun', false ) . '>Mailgun</option><option value="brevo" ' . selected( $c['mailer'], 'brevo', false ) . '>Brevo</option><option value="smtp" ' . selected( $c['mailer'], 'smtp', false ) . '>' . esc_html__( 'Other SMTP', 'titanium-mail-smtp' ) . '</option></select>' );
 		$this->row( __( 'From Email', 'titanium-mail-smtp' ), '<div class="tms-inline-fields"><input type="email" class="regular-text" name="' . $p . '[from_email]" value="' . esc_attr( $c['from_email'] ) . '"><label><input type="checkbox" name="' . $p . '[force_from_email]" value="1" ' . checked( ! empty( $c['force_from_email'] ), true, false ) . '> ' . esc_html__( 'Force', 'titanium-mail-smtp' ) . '</label></div>' );
 		$this->row( __( 'From Name', 'titanium-mail-smtp' ), '<div class="tms-inline-fields"><input class="regular-text" name="' . $p . '[from_name]" value="' . esc_attr( $c['from_name'] ) . '"><label><input type="checkbox" name="' . $p . '[force_from_name]" value="1" ' . checked( ! empty( $c['force_from_name'] ), true, false ) . '> ' . esc_html__( 'Force', 'titanium-mail-smtp' ) . '</label></div>' );
+		$this->row( __( 'Reply-To', 'titanium-mail-smtp' ), '<div class="tms-inline-fields"><input type="email" class="regular-text" name="' . $p . '[reply_to]" value="' . esc_attr( $c['reply_to'] ) . '"><label><input type="checkbox" name="' . $p . '[force_reply_to]" value="1" ' . checked( ! empty( $c['force_reply_to'] ), true, false ) . '> ' . esc_html__( 'Force', 'titanium-mail-smtp' ) . '</label></div><p class="description">' . esc_html__( 'Optional address that receives replies. Leave empty to keep the message Reply-To or normal sender behavior.', 'titanium-mail-smtp' ) . '</p>' );
 		$this->render_provider_rows( $p, $c );
 		echo '</table></section>';
 	}

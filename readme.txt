@@ -4,11 +4,11 @@ Tags: smtp, email routing, smart routing, gmail, oauth
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Smart WordPress email delivery with Gmail and Microsoft OAuth, two connections, Return Path, and visual AND/OR routing.
+Reliable WordPress email delivery with multiple providers, two connections, Return Path, Reply-To and visual AND/OR routing.
 
 == Description ==
 
@@ -191,6 +191,9 @@ Data sent to external services is described in the External services section abo
 5. Test Email tool for sending a message directly through the configured Primary or Additional Connection.
 
 == Changelog ==
+
+= 1.0.3 =
+* Added configurable Reply-To addresses.
 
 = 1.0.2 =
 * Added Gmail / Google Workspace OAuth 2.0

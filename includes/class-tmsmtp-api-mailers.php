@@ -60,10 +60,11 @@ final class TMSMTP_API_Mailers {
 		$html            = $is_html ? ( $has_html_markup ? $message : nl2br( make_clickable( esc_html( $message ) ) ) ) : '';
 		$text            = $is_html && $has_html_markup ? self::html_to_text( $message ) : $message;
 
-		$reply_to = '';
-		if ( ! empty( $headers['reply-to'] ) ) {
-			$reply_to = implode( ', ', self::valid_address_strings( $headers['reply-to'] ) );
-		}
+		$configured_reply_to = is_email( $connection['reply_to'] ?? '' ) ? (string) $connection['reply_to'] : '';
+		$message_reply_to    = ! empty( $headers['reply-to'] ) ? implode( ', ', self::valid_address_strings( $headers['reply-to'] ) ) : '';
+		$reply_to            = ! empty( $connection['force_reply_to'] ) && '' !== $configured_reply_to
+			? $configured_reply_to
+			: ( '' !== $message_reply_to ? $message_reply_to : $configured_reply_to );
 		if ( '' === $reply_to && ! empty( $connection['force_from_email'] ) && is_email( $original_from_email ) && strtolower( (string) $original_from_email ) !== strtolower( $from_email ) ) {
 			$reply_to = $original_from_name
 				? sprintf( '"%s" <%s>', addcslashes( (string) $original_from_name, '"' ), $original_from_email )

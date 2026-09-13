@@ -93,7 +93,7 @@ final class TMSMTP_Plugin {
 			'connection' => array(
 				'name' => 'Primary Connection', 'mailer' => 'default',
 				'from_email' => get_option( 'admin_email' ), 'from_name' => get_bloginfo( 'name' ),
-				'force_from_email' => 1, 'force_from_name' => 1, 'return_path' => '',
+				'force_from_email' => 1, 'force_from_name' => 1, 'reply_to' => '', 'force_reply_to' => 0, 'return_path' => '',
 				'gmail_client_id' => '', 'gmail_client_secret' => '', 'gmail_access_token' => '', 'gmail_refresh_token' => '', 'gmail_expires' => 0, 'gmail_connected_at' => 0,
 				'microsoft_client_id' => '', 'microsoft_client_secret' => '', 'microsoft_access_token' => '', 'microsoft_refresh_token' => '', 'microsoft_expires' => 0, 'microsoft_connected_at' => 0, 'microsoft_tenant' => 'common',
 				'postmark_token' => '', 'message_stream' => 'outbound',
@@ -140,6 +140,8 @@ final class TMSMTP_Plugin {
 			'from_name'         => sanitize_text_field( $scalar( $connection['from_name'] ?? '' ) ),
 			'force_from_email'  => empty( $connection['force_from_email'] ) ? 0 : 1,
 			'force_from_name'   => empty( $connection['force_from_name'] ) ? 0 : 1,
+			'reply_to'          => sanitize_email( $scalar( $connection['reply_to'] ?? '' ) ),
+			'force_reply_to'    => empty( $connection['force_reply_to'] ) ? 0 : 1,
 			'return_path'       => sanitize_email( $scalar( $connection['return_path'] ?? '' ) ),
 			'gmail_client_id'   => sanitize_text_field( $scalar( $connection['gmail_client_id'] ?? '' ) ),
 			'gmail_client_secret' => $scalar( $connection['gmail_client_secret'] ?? '' ),
@@ -870,7 +872,11 @@ final class TMSMTP_Plugin {
 			$body['Bcc'] = implode( ', ', $bcc );
 		}
 
-		$reply_to = ! empty( $headers['reply-to'] ) ? implode( ', ', $this->valid_recipient_strings( $headers['reply-to'] ) ) : '';
+		$configured_reply_to = is_email( $connection['reply_to'] ?? '' ) ? (string) $connection['reply_to'] : '';
+		$message_reply_to    = ! empty( $headers['reply-to'] ) ? implode( ', ', $this->valid_recipient_strings( $headers['reply-to'] ) ) : '';
+		$reply_to            = ! empty( $connection['force_reply_to'] ) && '' !== $configured_reply_to
+			? $configured_reply_to
+			: ( '' !== $message_reply_to ? $message_reply_to : $configured_reply_to );
 		if ( '' === $reply_to && ! empty( $connection['force_from_email'] ) && is_email( $original_from_email ) && strtolower( $original_from_email ) !== strtolower( $from_email ) ) {
 			$reply_to = $original_from_email;
 		}
@@ -1037,6 +1043,15 @@ final class TMSMTP_Plugin {
 			$return_path = is_scalar( $return_path ) ? sanitize_email( (string) $return_path ) : '';
 			if ( is_email( $return_path ) ) {
 				$phpmailer->Sender = $return_path;
+			}
+		}
+
+		if ( is_email( $connection['reply_to'] ?? '' ) ) {
+			if ( ! empty( $connection['force_reply_to'] ) ) {
+				$phpmailer->clearReplyTos();
+			}
+			if ( ! empty( $connection['force_reply_to'] ) || empty( $phpmailer->getReplyToAddresses() ) ) {
+				$phpmailer->addReplyTo( (string) $connection['reply_to'] );
 			}
 		}
 
@@ -1251,6 +1266,8 @@ final class TMSMTP_Plugin {
 			'from_name'          => sanitize_text_field( $scalar( $submitted['from_name'] ?? '' ) ),
 			'force_from_email'   => empty( $submitted['force_from_email'] ) ? 0 : 1,
 			'force_from_name'    => empty( $submitted['force_from_name'] ) ? 0 : 1,
+			'reply_to'           => sanitize_email( $scalar( $submitted['reply_to'] ?? '' ) ),
+			'force_reply_to'     => empty( $submitted['force_reply_to'] ) ? 0 : 1,
 			'return_path'        => sanitize_email( $scalar( $submitted['return_path'] ?? '' ) ),
 			'gmail_client_id'    => sanitize_text_field( $scalar( $submitted['gmail_client_id'] ?? '' ) ),
 			'gmail_client_secret' => $this->sanitize_secret_value( $submitted['gmail_client_secret'] ?? null, $saved['gmail_client_secret'], array_key_exists( 'gmail_client_secret', $submitted ) ),
@@ -1302,7 +1319,11 @@ final class TMSMTP_Plugin {
 			return new WP_Error( 'tmsmtp_invalid_mailer', __( 'The selected mailer is invalid.', 'titanium-mail-smtp' ) );
 		}
 
-		$effective      = $this->apply_constants( $connection );
+		$effective       = $this->apply_constants( $connection );
+		$raw_reply_to    = is_scalar( $submitted['reply_to'] ?? '' ) ? trim( (string) $submitted['reply_to'] ) : '';
+		if ( '' !== $raw_reply_to && ! is_email( $effective['reply_to'] ) ) {
+			return new WP_Error( 'tmsmtp_invalid_reply_to', __( 'Enter a valid Reply-To email address or leave it empty.', 'titanium-mail-smtp' ) );
+		}
 		$raw_from_email = is_scalar( $submitted['from_email'] ?? '' ) ? trim( (string) $submitted['from_email'] ) : '';
 		if ( ( '' !== $raw_from_email && ! is_email( $effective['from_email'] ) ) || ( ( 'default' !== $effective['mailer'] || ! empty( $effective['force_from_email'] ) ) && ! is_email( $effective['from_email'] ) ) ) {
 			return new WP_Error( 'tmsmtp_invalid_from_email', __( 'Enter a valid From Email address before saving this connection.', 'titanium-mail-smtp' ) );
@@ -2289,6 +2310,7 @@ final class TMSMTP_Plugin {
 		$this->row( __( 'Mailer', 'titanium-mail-smtp' ), '<select class="tmsmtp-select-medium tmsmtp-mailer-select" name="tmsmtp[connection][mailer]">' . $this->mailer_options( $c['mailer'] ) . '</select>' );
 		$this->row( __( 'From email', 'titanium-mail-smtp' ), '<div class="tmsmtp-inline-fields"><input type="email" class="regular-text" name="tmsmtp[connection][from_email]" value="' . esc_attr( $c['from_email'] ) . '"><label><input type="checkbox" name="tmsmtp[connection][force_from_email]" value="1" ' . checked( ! empty( $c['force_from_email'] ), true, false ) . '> ' . esc_html__( 'Force', 'titanium-mail-smtp' ) . '</label></div>' );
 		$this->row( __( 'From name', 'titanium-mail-smtp' ), '<div class="tmsmtp-inline-fields"><input class="regular-text" name="tmsmtp[connection][from_name]" value="' . esc_attr( $c['from_name'] ) . '"><label><input type="checkbox" name="tmsmtp[connection][force_from_name]" value="1" ' . checked( ! empty( $c['force_from_name'] ), true, false ) . '> ' . esc_html__( 'Force', 'titanium-mail-smtp' ) . '</label></div>' );
+		$this->row( __( 'Reply-To', 'titanium-mail-smtp' ), '<div class="tmsmtp-inline-fields"><input type="email" class="regular-text" name="tmsmtp[connection][reply_to]" value="' . esc_attr( $c['reply_to'] ) . '"><label><input type="checkbox" name="tmsmtp[connection][force_reply_to]" value="1" ' . checked( ! empty( $c['force_reply_to'] ), true, false ) . '> ' . esc_html__( 'Force', 'titanium-mail-smtp' ) . '</label></div><p class="description">' . esc_html__( 'Optional address that receives replies. Leave empty to keep the message Reply-To or normal sender behavior.', 'titanium-mail-smtp' ) . '</p>' );
 		$this->provider_rows( $c );
 		echo '</table></div><div class="tmsmtp-submit-row"><button type="submit" class="button tmsmtp-btn">' . esc_html__( 'Save Settings', 'titanium-mail-smtp' ) . '</button></div></form>';
 		$this->render_pro_preview( __( 'Additional Connections', 'titanium-mail-smtp' ), __( 'Use multiple providers or separate connections for different email types.', 'titanium-mail-smtp' ), array( __( 'Unlimited connections', 'titanium-mail-smtp' ), __( 'Per-connection test emails', 'titanium-mail-smtp' ), __( 'Works with routing and backup', 'titanium-mail-smtp' ) ) );

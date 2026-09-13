@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Titanium Mail SMTP – Smart Routing & Email Delivery 1.0.2\n"
+"Project-Id-Version: Titanium Mail SMTP – Smart Routing & Email Delivery 1.0.3\n"
 "Report-Msgid-Bugs-To: https://adminplugins.com/\n"
 "POT-Creation-Date: 2026-09-05 20:34+0000\n"
 "MIME-Version: 1.0\n"

@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Titanium Mail SMTP – Smart Routing & Email Delivery
  * Plugin URI:  https://adminplugins.com/mail-smtp/
- * Description: Smart WordPress email delivery with Gmail and Microsoft OAuth, two connections and visual AND/OR routing.
- * Version: 1.0.2
+ * Description: Reliable WordPress email delivery with multiple providers, two connections, Return Path, Reply-To and visual AND/OR routing.
+ * Version: 1.0.3
  * Author: AdminPlugins
  * Author URI: https://adminplugins.com/
  * Text Domain: titanium-mail-smtp
@@ -29,7 +29,7 @@ if ( defined( 'TMSMTP_FILE' ) ) {
 	return;
 }
 
-define( 'TMSMTP_VERSION', '1.0.2' );
+define( 'TMSMTP_VERSION', '1.0.3' );
 define( 'TMSMTP_FILE', __FILE__ );
 define( 'TMSMTP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TMSMTP_URL', plugin_dir_url( __FILE__ ) );
