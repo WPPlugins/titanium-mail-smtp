@@ -199,7 +199,7 @@ final class TMSMTP_More_Plugins {
 				'url'      => 'https://adminplugins.com/titanium-compatibility-control/',
 			),
 			array(
-				'image'    => 'titanium-site-watch.svg',
+				'image'    => 'titanium-site-watch.webp',
 				'accent'   => 'sitewatch',
 				'kicker'   => __( 'Website monitoring', 'titanium-mail-smtp' ),
 				'title'    => __( 'Titanium Site Watch – Website Monitoring, Downtime & Ecommerce Health Alerts', 'titanium-mail-smtp' ),

@@ -252,7 +252,7 @@ final class TMSMTP_OAuth_Controller {
 	}
 
 	public function handle_disconnect() {
-		$value = isset( $_POST['tmsmtp_oauth_disconnect'] ) && is_scalar( $_POST['tmsmtp_oauth_disconnect'] ) ? sanitize_text_field( wp_unslash( $_POST['tmsmtp_oauth_disconnect'] ) ) : '';
+		$value = isset( $_GET['tmsmtp_oauth_disconnect'] ) && is_scalar( $_GET['tmsmtp_oauth_disconnect'] ) ? sanitize_text_field( wp_unslash( $_GET['tmsmtp_oauth_disconnect'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the nonce carried in this value is verified below.
 		$parts = explode( '|', $value, 3 );
 		$provider      = isset( $parts[0] ) ? sanitize_key( $parts[0] ) : '';
 		$connection_id = isset( $parts[1] ) ? sanitize_key( $parts[1] ) : '';
@@ -317,8 +317,8 @@ final class TMSMTP_OAuth_Controller {
 		$html .= '<a class="button" href="' . esc_url( $start_url ) . '">' . esc_html( $connected ? __( 'Reconnect account', 'titanium-mail-smtp' ) : __( 'Connect account', 'titanium-mail-smtp' ) ) . '</a>';
 		if ( $connected ) {
 			$disconnect_value = $provider . '|' . $connection_id . '|' . wp_create_nonce( 'tmsmtp_core_oauth_disconnect_' . $provider . '_' . $connection_id );
-			$disconnect_action = add_query_arg( 'action', 'tmsmtp_core_oauth_disconnect', admin_url( 'admin-post.php' ) );
-			$html .= ' <button type="submit" class="button" formmethod="post" formaction="' . esc_url( $disconnect_action ) . '" name="tmsmtp_oauth_disconnect" value="' . esc_attr( $disconnect_value ) . '">' . esc_html__( 'Disconnect', 'titanium-mail-smtp' ) . '</button>';
+			$disconnect_action = add_query_arg( 'tmsmtp_oauth_disconnect', $disconnect_value, admin_url( 'admin-post.php' ) );
+			$html .= ' <button type="submit" class="button" formmethod="post" formaction="' . esc_url( $disconnect_action ) . '" name="action" value="tmsmtp_core_oauth_disconnect">' . esc_html__( 'Disconnect', 'titanium-mail-smtp' ) . '</button>';
 		}
 		$html .= '</div>';
 		return $html;

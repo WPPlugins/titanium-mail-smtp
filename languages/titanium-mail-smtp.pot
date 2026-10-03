@@ -1,8 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Titanium Mail SMTP – Smart Routing & Email Delivery 1.0.3\n"
+"Project-Id-Version: Titanium Mail SMTP – Smart Routing & Email Delivery 1.0.4\n"
 "Report-Msgid-Bugs-To: https://adminplugins.com/\n"
-"POT-Creation-Date: 2026-09-05 20:34+0000\n"
+"POT-Creation-Date: 2026-10-03 12:30+0000
+"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -14,10 +15,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1971
 msgid "%s Sites"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:1349
-msgid "%s accepted the configured connection credentials."
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1556
@@ -62,10 +59,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1571
 msgid "50% discount applied."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2278
-msgid "A complete role and capability manager for WordPress. Create, clone, rename and compare roles, edit capabilities visually, allow multiple roles per user, control admin toolbar and dashboard access, hide admin menu items by role, block direct access to hidden admin pages, and manage frontend content visibility with role/login rules and shortcodes."
 msgstr ""
 
 #: includes/class-tmsmtp-api-mailers.php:600 includes/class-tmsmtp-plugin.php:1370
@@ -122,10 +115,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2190
 msgid "Additional Connections"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2280
-msgid "Admin menu restrictions"
 msgstr ""
 
 #: includes/class-tmsmtp-free-routing.php:686
@@ -216,28 +205,12 @@ msgstr ""
 msgid "Built for reliable email delivery"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2298
-msgid "Bulk optimizer"
-msgstr ""
-
 #: includes/class-tmsmtp-free-routing.php:698
 msgid "CC"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2250
-msgid "Check provider reachability"
-msgstr ""
-
 #: includes/class-tmsmtp-plugin.php:2061
 msgid "Choose your Pro license"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2279
-msgid "Clean dashboard for roles, users, capabilities, access rules and settings."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2298
-msgid "Clear statistics"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2053
@@ -280,10 +253,6 @@ msgstr ""
 msgid "Contains"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2296
-msgid "Convert uploaded and existing WordPress images to modern WebP without artificial image limits. Optimize media in bulk, preserve original files, review conversion status and storage savings, and deliver smaller images through your existing WordPress content. The Pro edition adds AVIF and advanced scanning and rewrite tools."
-msgstr ""
-
 #: includes/class-tmsmtp-api-mailers.php:587
 msgid "Could not build the MIME message."
 msgstr ""
@@ -296,20 +265,12 @@ msgstr ""
 msgid "Create as many provider connections and routing targets as the site needs."
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2280
-msgid "Create, clone & compare roles"
-msgstr ""
-
 #: includes/class-tmsmtp-plugin.php:2167
 msgid "Credential saved"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1997
 msgid "Daily, weekly or monthly reports"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:1474
-msgid "Dark mode"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2253
@@ -472,10 +433,6 @@ msgstr ""
 msgid "Free"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2050
-msgid "Free includes two connections and visual AND/OR routing. Pro adds unlimited connections, failover, retries, logs and reports."
-msgstr ""
-
 #: includes/class-tmsmtp-free-routing.php:662 includes/class-tmsmtp-free-routing.php:693
 msgid "From Email"
 msgstr ""
@@ -492,10 +449,6 @@ msgstr ""
 msgid "From name"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2280
-msgid "Frontend content control"
-msgstr ""
-
 #: includes/class-tmsmtp-plugin.php:1501
 msgid "Full Email Log"
 msgstr ""
@@ -510,10 +463,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2072
 msgid "Full Log & Reports"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2288
-msgid "Great for member areas, account links, dashboards, downloads and cleaner navigation."
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1572 includes/class-tmsmtp-plugin.php:2025
@@ -560,10 +509,6 @@ msgstr ""
 msgid "Loading prices..."
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2289
-msgid "Logged-in / logged-out rules"
-msgstr ""
-
 #: includes/class-tmsmtp-free-routing.php:661 includes/class-tmsmtp-plugin.php:2185
 msgid "Mailer"
 msgstr ""
@@ -592,10 +537,6 @@ msgstr ""
 msgid "Mailgun returned HTTP %1$d: %2$s"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2289
-msgid "Menu diagnostics"
-msgstr ""
-
 #: includes/class-tmsmtp-free-routing.php:696
 msgid "Message"
 msgstr ""
@@ -618,14 +559,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-free-routing.php:624 includes/class-tmsmtp-free-routing.php:736
 msgid "Move up"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2280
-msgid "Multiple roles per user"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2117
-msgid "No external provider is configured."
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2235
@@ -672,10 +605,6 @@ msgstr ""
 msgid "Optional temporary session token:"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2298
-msgid "Original file safety"
-msgstr ""
-
 #: includes/class-tmsmtp-free-routing.php:661 includes/class-tmsmtp-plugin.php:2201
 msgid "Other SMTP"
 msgstr ""
@@ -686,10 +615,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2022 includes/class-tmsmtp-plugin.php:2254
 msgid "PRO"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2289
-msgid "Page and post targeting"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2190
@@ -716,16 +641,16 @@ msgstr ""
 msgid "Postmark requires at least one valid To recipient."
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:883
+#: includes/class-tmsmtp-plugin.php:969
+msgid "Postmark rejected the message because one or more recipients are inactive or suppressed."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:983
 msgid "Postmark returned HTTP %1$d: %2$s"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2211
 msgid "Postmark token"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:1986
-msgid "Postmark, Amazon SES, SendGrid, Mailgun, Brevo and Other SMTP"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1559 includes/class-tmsmtp-plugin.php:1706 includes/class-tmsmtp-plugin.php:2063
@@ -754,10 +679,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1995
 msgid "Protected failure alerts and grouped summaries"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2122
-msgid "Provider configuration is incomplete."
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2180
@@ -814,14 +735,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1501
 msgid "Review sent and failed emails with their complete content and source."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2289
-msgid "Role is / role is not logic"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2276
-msgid "Roles, permissions & access control"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1988
@@ -944,10 +857,6 @@ msgstr ""
 msgid "Sending domain"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2289
-msgid "Server-side menu filtering"
-msgstr ""
-
 #: includes/class-tmsmtp-plugin.php:2167
 msgid "Set in wp-config.php"
 msgstr ""
@@ -984,16 +893,8 @@ msgstr ""
 msgid "Single site license"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:1986
-msgid "Six built-in delivery options are included in Free."
-msgstr ""
-
 #: includes/class-tmsmtp-free-routing.php:686 includes/class-tmsmtp-plugin.php:1461
 msgid "Smart Routing"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2285
-msgid "Smart server-side menu visibility"
 msgstr ""
 
 #: includes/class-tmsmtp-free-routing.php:703
@@ -1064,14 +965,6 @@ msgstr ""
 msgid "The configured From Email is invalid."
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2127
-msgid "The configured provider accepted the connection credentials."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2127
-msgid "The configured provider rejected the credentials or could not be reached from this WordPress installation."
-msgstr ""
-
 #: includes/class-tmsmtp-free-routing.php:574
 msgid "The database value did not match the submitted routing settings after writing."
 msgstr ""
@@ -1124,10 +1017,6 @@ msgstr ""
 msgid "The test recipient email address is invalid."
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2250
-msgid "This basic check verifies that the configured endpoint can be reached."
-msgstr ""
-
 #: includes/class-tmsmtp-plugin.php:1260
 msgid "This confirms that your selected mailer is working."
 msgstr ""
@@ -1138,14 +1027,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-free-routing.php:588
 msgid "This test email was sent through the Free Additional Connection."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2286
-msgid "Titanium Advanced Menu Rules"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2277
-msgid "Titanium Advanced User Roles"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1011 includes/class-tmsmtp-plugin.php:1012 includes/class-tmsmtp-plugin.php:1473
@@ -1192,14 +1073,6 @@ msgstr ""
 msgid "Tools"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2287
-msgid "Turn normal WordPress menus into smart navigation without replacing your theme menu system. Show or hide menu items by logged-in status, logged-out visitors, user roles, selected pages, selected posts and membership-aware conditions. Hidden menu items are removed before the menu HTML is printed, instead of being hidden with CSS."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:1474
-msgid "Two connections with visual AND/OR email routing included in Free."
-msgstr ""
-
 #: includes/class-tmsmtp-plugin.php:1555 includes/class-tmsmtp-plugin.php:2018 includes/class-tmsmtp-plugin.php:2063
 msgid "UPGRADE NOW"
 msgstr ""
@@ -1216,20 +1089,12 @@ msgstr ""
 msgid "Unlimited Sites"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2297
-msgid "Unlimited WebP conversion with no per-image credits."
-msgstr ""
-
 #: includes/class-tmsmtp-plugin.php:1993
 msgid "Unlimited additional connections"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2190
 msgid "Unlimited connections"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2294
-msgid "Unlimited modern image optimization"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2012
@@ -1248,44 +1113,16 @@ msgstr ""
 msgid "Upgrade to Pro"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2298
-msgid "Upload conversion"
-msgstr ""
-
 #: includes/class-tmsmtp-plugin.php:2190
 msgid "Use multiple providers or separate connections for different email types."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2297
-msgid "Useful for media libraries, galleries, WooCommerce and image-heavy websites."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2279
-msgid "Useful for membership sites, client portals, editorial teams and custom workflows."
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1990
 msgid "Send real test emails through the Primary and Additional Connections."
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:2315
-msgid "View on WordPress.org"
-msgstr ""
-
 #: includes/class-tmsmtp-plugin.php:1988
 msgid "Visual AND/OR Smart Routing"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2280
-msgid "Visual capability editor"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2298
-msgid "WebP delivery"
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:1409
-msgid "WordPress PHPMailer could not be loaded."
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1263
@@ -1302,14 +1139,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2180
 msgid "WordPress default mail remains active until this is completed."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2117
-msgid "WordPress default mail remains active, so there is no provider connection to test."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:2288
-msgid "Works inside the standard WordPress menu editor."
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:2190
@@ -1348,136 +1177,20 @@ msgstr ""
 msgid "AdminPlugins Titanium Suite"
 msgstr ""
 
-#: includes/class-tmsmtp-more-plugins.php:32
-msgid "Next-generation"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:33
-msgid "WordPress"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:34
-msgid "plugins for real admin work."
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:36
-msgid "Focused Free tools with clean workflows, plus practical Pro upgrades for serious websites."
-msgstr ""
-
 #: includes/class-tmsmtp-more-plugins.php:84
 msgid "View Plugin"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:104
-msgid "Roles, permissions and access"
 msgstr ""
 
 #: includes/class-tmsmtp-more-plugins.php:105
 msgid "Titanium User Role Manager, Capabilities & Access Control"
 msgstr ""
 
-#: includes/class-tmsmtp-more-plugins.php:106
-msgid "Create, clone, rename and compare roles, edit capabilities visually, allow multiple roles per user and control WordPress admin and frontend access from one focused interface."
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:109
-msgid "Create, clone and compare roles"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:113
-msgid "Role backups and restore"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:120
-msgid "Protected files and links"
-msgstr ""
-
 #: includes/class-tmsmtp-more-plugins.php:121
 msgid "Titanium Secure Downloads & Link Redirects"
 msgstr ""
 
-#: includes/class-tmsmtp-more-plugins.php:122
-msgid "Create controlled download and redirect items with protected links, flexible access tools, professional buttons and detailed usage visibility."
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:124
-msgid "Protected download links"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:125
-msgid "Password access"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:126
-msgid "Download limits and expiry"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:127
-msgid "Detailed download logs"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:128
-msgid "Files and redirects"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:129
-msgid "Elementor Wrapper Link"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:136
-msgid "Smart menu visibility"
-msgstr ""
-
 #: includes/class-tmsmtp-more-plugins.php:137
 msgid "Titanium Nav Menu Roles & Visibility Rules"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:138
-msgid "Turn normal WordPress menus into smart navigation with server-side visibility rules for visitors, roles, pages, posts and membership workflows."
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:141
-msgid "WordPress role targeting"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:143
-msgid "Server-side filtering"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:144
-msgid "Membership plugin rules"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:145
-msgid "Linked page protection"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:152
-msgid "Modern image optimization"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:154
-msgid "Convert new and existing WordPress images to WebP without image limits, keep original files safe, optimize in bulk and track conversion results and storage savings from one clean interface."
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:156
-msgid "Automatic upload conversion"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:157
-msgid "Unlimited bulk optimizer"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:158
-msgid "Original file protection"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:160
-msgid "Storage savings"
-msgstr ""
-
-#: includes/class-tmsmtp-more-plugins.php:161
-msgid "AVIF tools in Pro"
 msgstr ""
 
 #: includes/class-tmsmtp-oauth.php:209
@@ -1625,7 +1338,7 @@ msgid "License & Plans"
 msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:1480
-msgid "Mail SMTP"
+msgid "Mail SMTP – Smart Routing & Email Delivery"
 msgstr ""
 
 #: includes/class-tmsmtp-free-routing.php:755 includes/class-tmsmtp-plugin.php:2291
@@ -1646,10 +1359,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-oauth-controller.php:233
 msgid "Microsoft account connected successfully."
-msgstr ""
-
-#: includes/class-tmsmtp-oauth-controller.php:259
-msgid "OAuth account disconnected."
 msgstr ""
 
 #: includes/class-tmsmtp-oauth-controller.php:225
@@ -1728,10 +1437,6 @@ msgstr ""
 msgid "The Microsoft tenant value is invalid."
 msgstr ""
 
-#: includes/class-tmsmtp-oauth-controller.php:259
-msgid "The OAuth account could not be disconnected."
-msgstr ""
-
 #: includes/class-tmsmtp-oauth.php:142
 msgid "The OAuth account is not connected. Save the credentials and connect the account first."
 msgstr ""
@@ -1770,10 +1475,6 @@ msgstr ""
 
 #: includes/class-tmsmtp-api-mailers.php:267
 msgid "There is not enough PHP memory to safely build the %s email."
-msgstr ""
-
-#: includes/class-tmsmtp-plugin.php:47
-msgid "Titanium Mail SMTP routes WordPress email through the delivery service selected and configured by an administrator. Depending on the selected provider, sender and recipient addresses, subject, message content, headers, attachments and provider authentication data can be transmitted to Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Gmail / Google Workspace, Microsoft 365 / Outlook, or the configured SMTP server. Gmail and Microsoft OAuth credentials and tokens are stored locally in WordPress so the site can refresh access and send mail. The Free version does not intentionally keep a persistent full copy of normal sent email after delivery. See the plugin readme External services section for the circumstances, service links, terms and privacy policies."
 msgstr ""
 
 #: includes/class-tmsmtp-oauth-controller.php:162
@@ -1862,4 +1563,276 @@ msgstr ""
 
 #: includes/class-tmsmtp-plugin.php:47
 msgid "Titanium Mail SMTP routes WordPress email through the delivery service selected and configured by an administrator. Depending on the selected provider, sender and recipient addresses, subject, message content, headers, attachments and provider authentication data can be transmitted to Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Gmail / Google Workspace, Microsoft 365 / Outlook, or the configured SMTP server. Gmail and Microsoft OAuth credentials and tokens are stored locally in WordPress so the site can refresh access and send mail. Microsoft OAuth requests Mail.Send and Mail.ReadWrite; the plugin uses Mail.ReadWrite to create temporary outgoing drafts and attach files through Microsoft Graph when the message cannot use the small direct-send path, and it does not intentionally read existing mailbox messages. An administrator-triggered Google Disconnect also sends the saved Google OAuth token to Google's revocation endpoint before local tokens are removed. The Free version does not intentionally keep a persistent full copy of normal sent email after delivery. See the plugin readme External services section for the circumstances, service links, terms and privacy policies."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:134
+msgid "1 Click optimization and background queues"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:120
+msgid "Advanced AND / OR condition groups in Pro"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:133
+msgid "Automatic conversion for new uploads"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:137
+msgid "AVIF and Website Optimization suite in Pro"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:149
+msgid "Complete Button Studio with live preview"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:151
+msgid "Conditional access, passwords, Turnstile and Terms in Pro"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:103
+msgid "Create, clone and compare WordPress roles"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:210
+msgid "Critical Content text and Element ID checks"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:211
+msgid "Dedicated 11-check WooCommerce Health diagnostics"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:147
+msgid "Destination URLs hidden from button HTML"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:152
+msgid "Detailed history and rolling statistics in Pro"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:193
+msgid "Detailed installed-plugin inventory"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:136
+msgid "Diagnostics and unregistered uploads management"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:197
+msgid "Download installed-version ZIPs plus Site Health checks"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:144
+msgid "Downloads & redirects"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2153
+msgid "Eight built-in delivery options are included in Free."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:35
+msgid "Eight focused WordPress tools, with their most useful capabilities clearly separated."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:212
+msgid "Email, Telegram and Discord incident alerts"
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:532
+msgid "Enter a valid Reply-To email address for the Additional Connection or leave it empty."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1365
+msgid "Enter a valid Reply-To email address or leave it empty."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:208
+msgid "External uptime monitoring when connected"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2153
+msgid "Gmail / Google Workspace, Microsoft 365 / Outlook, Postmark, Amazon SES, SendGrid, Mailgun, Brevo and Other SMTP"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:177
+msgid "Grouped critical errors with seven-day intelligence"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:129
+msgid "Image optimization"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:165
+msgid "Impact Preview, Safety Check and conflict detection"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:107
+msgid "Import, export and safety backups"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:122
+msgid "Linked-page Access Protection and denied actions in Pro"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:207
+msgid "Local database, maintenance, AJAX and SSL checks"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:150
+msgid "Local file delivery and sharing-link conversion"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:182
+msgid "Local log viewer, file tools and private log location"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:195
+msgid "Local plugin Update History"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:209
+msgid "Logged-in protected-page verification"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:118
+msgid "Logged-in, logged-out and WordPress role rules"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:135
+msgid "Media Library status database and refresh tools"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:121
+msgid "Membership plugin visibility rules in Pro"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:114
+msgid "Menu visibility"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:181
+msgid "Monitoring self-test and live wp-admin alerts"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:32
+msgid "More Titanium"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:104
+msgid "Multiple roles and Smart Rules"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:196
+msgid "Official WordPress.org rollback tools"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2353 includes/class-tmsmtp-free-routing.php:766
+msgid "Optional address that receives replies. Leave empty to keep the message Reply-To or normal sender behavior."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:166
+msgid "Optional public Service Status page and JSON endpoint"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:119
+msgid "Page and post location targeting"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:174
+msgid "PHP diagnostics"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:189
+msgid "Plugin compatibility"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:33
+msgid "plugins."
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:179
+msgid "Privacy-reduced Request Impact Map"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:105
+msgid "Role and login-based content control"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:99
+msgid "Roles & access"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:167
+msgid "Scheduling, countdowns and advanced targeting in Pro"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:159
+msgid "Selective maintenance"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:117
+msgid "Server-side menu visibility — no CSS hiding"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:164
+msgid "Service Notice or HTTP 503 only where needed"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:178
+msgid "Spike, periodic, burst and persistence detection"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:162
+msgid "Three independent Service Zones in Free"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:190
+msgid "Titanium Compatibility Control – Rollback, Download & Update History"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:175
+msgid "Titanium Error Intelligence – PHP Error Monitor & Diagnostics"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:160
+msgid "Titanium Service Zones – Maintenance Mode, Coming Soon & Page Control"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:205
+msgid "Titanium Site Watch – Website Monitoring, Downtime & Ecommerce Health Alerts"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:148
+msgid "Unlimited downloads and redirects"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:132
+msgid "Unlimited local WebP conversion"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:106
+msgid "User filters and admin access controls"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:180
+msgid "Version-aware source lifecycle tracking"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:102
+msgid "Visual role and capability management"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:204
+msgid "Website monitoring"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:192
+msgid "WordPress and PHP compatibility metadata on Plugins"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:163
+msgid "WordPress Page, exact path and wildcard targeting"
+msgstr ""
+
+#: includes/class-tmsmtp-more-plugins.php:194
+msgid "WordPress.org repository health signals"
 msgstr ""

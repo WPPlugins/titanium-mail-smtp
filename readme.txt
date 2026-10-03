@@ -4,7 +4,7 @@ Tags: smtp, email routing, smart routing, gmail, oauth
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,8 @@ This service is provided by Microsoft: Microsoft Services Agreement: https://www
 
 When Postmark is selected, the plugin sends email data to `https://api.postmarkapp.com/email`. Data can include the Postmark server token, sender, recipients, subject, message body, headers, attachments, inline embeds, and message stream required to send the email, including an administrator-requested test email.
 
+When Postmark returns ErrorCode 406 for an inactive or suppressed recipient, Titanium reports the mail call as unsent to WordPress but does not generate its own administrator delivery-failure alert for that suppression.
+
 This service is provided by Postmark: Terms of Service: https://postmarkapp.com/terms-of-service Privacy Policy: https://postmarkapp.com/privacy-policy
 
 = Amazon Simple Email Service =
@@ -192,16 +194,22 @@ Data sent to external services is described in the External services section abo
 
 == Changelog ==
 
+= 1.0.4 =
+* Improved Postmark suppression handling.
+* Pro: Added retry cancellation controls.
+* Pro: Added Confirmed Delivery Tracking for Postmark, SendGrid, Mailgun, and Brevo with recipient-level provider events.
+
 = 1.0.3 =
 * Added configurable Reply-To addresses.
 
 = 1.0.2 =
 * Added Gmail / Google Workspace OAuth 2.0
 * Added Microsoft 365 / Outlook OAuth 2.0
-* Added Gmail and Microsoft OAuth support to both the Primary and Free Additional Connection.
+* Added Gmail and Microsoft OAuth support to Primary and Additional Connections
+* Pro: Improved Background Sending reliability
+* Pro: Improved Slack, Discord, and Microsoft Teams alert delivery
+* Pro: Improved settings import and migration
+* Pro: Improved CSV export performance for large email logs
 
 = 1.0.1 =
 * Confirmed compatibility with WordPress 7.1.
-
-= 1.0.0 =
-* Initial release.

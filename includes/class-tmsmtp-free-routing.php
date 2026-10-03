@@ -870,6 +870,7 @@ final class TMSMTP_Free_Routing {
 			'div' => array( 'class' => true ),
 			'label' => array( 'class' => true ),
 			'input' => array( 'type' => true, 'class' => true, 'name' => true, 'value' => true, 'placeholder' => true, 'checked' => true, 'disabled' => true, 'min' => true, 'max' => true ),
+			'button' => array( 'type' => true, 'class' => true, 'formmethod' => true, 'formaction' => true, 'name' => true, 'value' => true ),
 			'select' => array( 'class' => true, 'name' => true ),
 			'option' => array( 'value' => true, 'selected' => true ),
 			'p' => array( 'class' => true ),

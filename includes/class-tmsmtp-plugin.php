@@ -21,7 +21,7 @@ final class TMSMTP_Plugin {
 
 	private function __construct() {
 		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
-		add_action( 'admin_head', array( $this, 'hide_more_plugins_submenu' ) );
+		add_action( 'admin_menu', array( $this, 'hide_more_plugins_submenu' ), 999 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'print_upgrade_menu_css' ) );
 		add_action( 'wp_ajax_tmsmtp_get_freemius_pricing', array( $this, 'ajax_get_freemius_pricing' ) );
@@ -957,15 +957,32 @@ final class TMSMTP_Plugin {
 		if ( is_wp_error( $response ) ) {
 			return new WP_Error( $response->get_error_code(), $response->get_error_message(), $atts );
 		}
-		$code = wp_remote_retrieve_response_code( $response );
+		$code          = wp_remote_retrieve_response_code( $response );
+		$response_body = wp_remote_retrieve_body( $response );
 		if ( $code < 200 || $code >= 300 ) {
+			$provider_error      = json_decode( $response_body, true );
+			$provider_error_code = is_array( $provider_error ) ? absint( $provider_error['ErrorCode'] ?? 0 ) : 0;
+
+			if ( 422 === $code && 406 === $provider_error_code ) {
+				return new WP_Error(
+					'tmsmtp_postmark_recipient_suppressed',
+					__( 'Postmark rejected the message because one or more recipients are inactive or suppressed.', 'titanium-mail-smtp' ),
+					array(
+						'mail_args'               => $atts,
+						'provider'                => 'postmark',
+						'provider_error_code'     => 406,
+						'intentional_suppression' => true,
+					)
+				);
+			}
+
 			return new WP_Error(
 				'tmsmtp_postmark',
 				sprintf(
 					/* translators: 1: HTTP status code, 2: response message. */
 					__( 'Postmark returned HTTP %1$d: %2$s', 'titanium-mail-smtp' ),
 					$code,
-					wp_strip_all_tags( wp_remote_retrieve_body( $response ) )
+					wp_strip_all_tags( $response_body )
 				),
 				$atts
 			);
@@ -1080,6 +1097,26 @@ final class TMSMTP_Plugin {
 		}
 	}
 
+	public static function is_intentional_recipient_suppression( $error ) {
+		if ( ! is_wp_error( $error ) ) {
+			return false;
+		}
+
+		if ( 'tmsmtp_postmark_recipient_suppressed' === $error->get_error_code() ) {
+			return true;
+		}
+
+		$data = $error->get_error_data();
+		if ( is_array( $data ) && ! empty( $data['intentional_suppression'] ) ) {
+			return true;
+		}
+
+		// Backward-compatible recognition for a raw Postmark 406 response.
+		$message = $error->get_error_message();
+		return 'tmsmtp_postmark' === $error->get_error_code()
+			&& ( false !== strpos( $message, '"ErrorCode":406' ) || false !== stripos( $message, 'marked as inactive' ) );
+	}
+
 	public function mail_failed( $error ) {
 		if ( apply_filters( 'tmsmtp_pro_failure_handled', false, $error, $this->current_mail_args ) ) { return; }
 		if ( ! is_wp_error( $error ) ) {
@@ -1087,6 +1124,9 @@ final class TMSMTP_Plugin {
 		}
 		if ( ! $this->sending_alert ) {
 			$this->captured_error = $error;
+		}
+		if ( self::is_intentional_recipient_suppression( $error ) ) {
+			return;
 		}
 		if ( $this->sending_alert ) {
 			return;
@@ -1168,7 +1208,7 @@ final class TMSMTP_Plugin {
 	}
 
 	public function hide_more_plugins_submenu() {
-		remove_submenu_page( 'titanium-mail-smtp', 'titanium-mail-smtp-more-plugins-settings' );
+		// Keep one visible More Plugins item while retaining both contextual tab routes.
 		remove_submenu_page( 'titanium-mail-smtp', 'titanium-mail-smtp-more-plugins-tools' );
 	}
 
@@ -1508,7 +1548,7 @@ final class TMSMTP_Plugin {
 	private function render_suite_header( $allow_page_dark_mode = true ) {
 		Titanium_Suite_Header::render(
 			array(
-				'title'            => __( 'Mail SMTP', 'titanium-mail-smtp' ),
+				'title'            => __( 'Mail SMTP – Smart Routing & Email Delivery', 'titanium-mail-smtp' ),
 				'edition'          => $this->premium_available() ? __( 'Pro', 'titanium-mail-smtp' ) : __( 'Free', 'titanium-mail-smtp' ),
 				'version'          => TMSMTP_VERSION,
 				'storage_key'      => 'titaniumSuiteDarkMode',
@@ -2110,7 +2150,7 @@ final class TMSMTP_Plugin {
 
 	private function premium_feature_rows() {
 		return array(
-			array( 'label' => __( 'Postmark, Amazon SES, SendGrid, Mailgun, Brevo and Other SMTP', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Six built-in delivery options are included in Free.', 'titanium-mail-smtp' ) ),
+			array( 'label' => __( 'Gmail / Google Workspace, Microsoft 365 / Outlook, Postmark, Amazon SES, SendGrid, Mailgun, Brevo and Other SMTP', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Eight built-in delivery options are included in Free.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'Primary plus one Additional Connection', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Configure two independent delivery providers in the Free version.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'Visual AND/OR Smart Routing', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Route by recipients, sender, subject, content, headers, or the source plugin.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'One-time WP Mail SMTP migration', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Imports a supported primary mailer without deleting the source settings.', 'titanium-mail-smtp' ) ),
@@ -2387,6 +2427,7 @@ final class TMSMTP_Plugin {
 			'div'    => array( 'class' => true ),
 			'label'  => array( 'class' => true ),
 			'input'  => array( 'type' => true, 'class' => true, 'name' => true, 'value' => true, 'placeholder' => true, 'checked' => true, 'disabled' => true, 'min' => true, 'max' => true, 'autocomplete' => true ),
+			'button' => array( 'type' => true, 'class' => true, 'formmethod' => true, 'formaction' => true, 'name' => true, 'value' => true ),
 			'select' => array( 'class' => true, 'name' => true, 'disabled' => true ),
 			'option' => array( 'value' => true, 'selected' => true ),
 			'span'   => array( 'class' => true ),
