@@ -29,6 +29,7 @@ final class TMSMTP_Free_Routing {
 		add_action( 'wp_mail_failed', array( $this, 'finish_delivery' ), PHP_INT_MAX );
 		add_filter( 'tmsmtp_runtime_connection', array( $this, 'runtime_connection' ), 10, 1 );
 		add_action( 'admin_post_tmsmtp_free_routing_save', array( $this, 'process_save' ) );
+		add_action( 'admin_post_tmsmtp_free_promote_connection', array( $this, 'process_promote_connection' ) );
 		add_action( 'admin_post_tmsmtp_free_routing_test', array( $this, 'process_test' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ), 20 );
 	}
@@ -640,6 +641,58 @@ final class TMSMTP_Free_Routing {
 		return $normalized;
 	}
 
+	/** One-click promotion for the single Free Additional Connection. */
+	public function process_promote_connection() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to switch the primary connection.', 'titanium-mail-smtp' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'tmsmtp_free_promote_connection' );
+		$settings = $this->settings();
+		$stored = get_option( self::OPTION, array() );
+		$stored = is_array( $stored ) ? $stored : array();
+		$id = $settings['connection_id'];
+		$primary = isset( $stored['connection'] ) && is_array( $stored['connection'] ) ? $stored['connection'] : ( isset( $stored['connections']['primary'] ) && is_array( $stored['connections']['primary'] ) ? $stored['connections']['primary'] : array() );
+		$additional = isset( $stored['connections'][ $id ] ) && is_array( $stored['connections'][ $id ] ) ? $stored['connections'][ $id ] : array();
+		$message = '';
+		if ( empty( $settings['additional_enabled'] ) || empty( $additional ) ) {
+			$message = __( 'Enable and save the Additional Connection before promoting it.', 'titanium-mail-smtp' );
+		} elseif ( 'default' === sanitize_key( (string) ( $primary['mailer'] ?? 'default' ) ) ) {
+			$message = __( 'WordPress default mail cannot be moved into an Additional Connection.', 'titanium-mail-smtp' );
+		} else {
+			$connection_status = TMSMTP_Plugin::instance()->get_connection_status( $settings['connection'] );
+			if ( empty( $connection_status['configured'] ) ) {
+				$message = __( 'Configure and save the Additional Connection before promoting it.', 'titanium-mail-smtp' );
+			}
+		}
+		if ( '' === $message ) {
+			// Credentials can be tied to a wp-config.php connection ID. Never
+			// promote while such an ID-specific secret could be applied incorrectly.
+			foreach ( array( 'PRIMARY', 'ADDITIONAL' ) as $suffix ) {
+				foreach ( array( 'POSTMARK_' . $suffix . '_TOKEN', 'SENDGRID_' . $suffix . '_API_KEY', 'MAILGUN_' . $suffix . '_API_KEY', 'BREVO_' . $suffix . '_API_KEY', 'SES_' . $suffix . '_ACCESS_KEY', 'SES_' . $suffix . '_SECRET_KEY', 'SES_' . $suffix . '_SESSION_TOKEN', 'SMTP_' . $suffix . '_PASSWORD', 'GMAIL_' . $suffix . '_CLIENT_SECRET', 'MICROSOFT_' . $suffix . '_CLIENT_SECRET' ) as $constant ) {
+					if ( defined( 'TMSMTP_' . $constant ) || defined( 'TMS_' . $constant ) ) {
+						$message = __( 'Update the connection-specific wp-config.php credentials before promoting this connection.', 'titanium-mail-smtp' );
+						break 2;
+					}
+				}
+			}
+		}
+		if ( '' !== $message ) {
+			$this->redirect_promote_result( false, $message );
+		}
+		$stored['connection'] = $additional;
+		$stored['connections'] = isset( $stored['connections'] ) && is_array( $stored['connections'] ) ? $stored['connections'] : array();
+		$stored['connections']['primary'] = $additional;
+		$stored['connections'][ $id ] = $primary;
+		// Free routes only select the Additional slot; after a role swap those
+		// would unexpectedly select the displaced provider. Disable, don't delete.
+		$stored['routing_enabled'] = 0;
+		update_option( self::OPTION, $stored, false );
+		$saved = $stored === get_option( self::OPTION, null );
+		$this->redirect_promote_result( $saved, $saved
+			? __( 'Primary connection switched. Previous Primary saved as Additional. Smart Routing is disabled until reviewed. Send a test email.', 'titanium-mail-smtp' )
+			: __( 'The updated connection settings could not be verified.', 'titanium-mail-smtp' ) );
+	}
+
 	public function process_save() {
 		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You are not allowed to manage these settings.', 'titanium-mail-smtp' ) ); }
 		check_admin_referer( 'tmsmtp_free_routing_save' );
@@ -694,6 +747,12 @@ final class TMSMTP_Free_Routing {
 		$this->redirect_test( (bool) $result, $result ? __( 'The test email was sent through the Additional Connection.', 'titanium-mail-smtp' ) : __( 'The Additional Connection test email failed.', 'titanium-mail-smtp' ) );
 	}
 
+	private function redirect_promote_result( $success, $message ) {
+		set_transient( 'tmsmtp_free_promote_result_' . get_current_user_id(), array( 'success' => $success ? 1 : 0, 'message' => (string) $message ), 5 * MINUTE_IN_SECONDS );
+		wp_safe_redirect( add_query_arg( array( 'page' => 'titanium-mail-smtp-settings', 'tab' => 'routing' ), admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
 	private function redirect_result( $success, $message ) {
 		if ( '' !== $message ) { set_transient( 'tmsmtp_settings_error_' . get_current_user_id(), $message, 5 * MINUTE_IN_SECONDS ); }
 		$query_args = array( 'page' => 'titanium-mail-smtp-settings', 'tab' => 'routing' );
@@ -737,6 +796,12 @@ final class TMSMTP_Free_Routing {
 
 	public function render_admin() {
 		$settings = $this->settings();
+		$promoted = get_transient( 'tmsmtp_free_promote_result_' . get_current_user_id() );
+		if ( is_array( $promoted ) ) {
+			delete_transient( 'tmsmtp_free_promote_result_' . get_current_user_id() );
+			echo '<div class="tmsmtp-result-message tmsmtp-result-' . ( ! empty( $promoted['success'] ) ? 'success' : 'error' ) . '" role="status"><div class="tmsmtp-result-copy"><strong>' . esc_html( (string) ( $promoted['message'] ?? '' ) ) . '</strong></div></div>';
+		}
+
 		if ( filter_input( INPUT_GET, 'tmsmtp_routing_test', FILTER_VALIDATE_INT ) ) {
 			$result = get_transient( 'tmsmtp_free_routing_test_' . get_current_user_id() );
 			delete_transient( 'tmsmtp_free_routing_test_' . get_current_user_id() );
@@ -744,6 +809,9 @@ final class TMSMTP_Free_Routing {
 				echo '<div class="tmsmtp-result-message tmsmtp-result-' . ( ! empty( $result['success'] ) ? 'success' : 'error' ) . '" role="status"><div class="tmsmtp-result-copy"><strong>' . esc_html( ! empty( $result['success'] ) ? __( 'Additional Connection test succeeded.', 'titanium-mail-smtp' ) : __( 'Additional Connection test failed.', 'titanium-mail-smtp' ) ) . '</strong> <span>' . esc_html( isset( $result['message'] ) ? $result['message'] : '' ) . '</span></div></div>';
 			}
 		}
+		echo '<form id="tmsmtp-free-promote-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'tmsmtp_free_promote_connection' );
+		echo '<input type="hidden" name="action" value="tmsmtp_free_promote_connection"></form>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'tmsmtp_free_routing_save' );
 		echo '<input type="hidden" name="action" value="tmsmtp_free_routing_save">';
@@ -758,7 +826,10 @@ final class TMSMTP_Free_Routing {
 	private function render_connection_card( $settings ) {
 		$c = $settings['connection'];
 		$p = 'tmsmtp_free_routing[connection]';
-		echo '<section class="tms-card tms-connection-card"><div class="tms-card-head"><div><span class="tms-mini-label">' . esc_html__( 'Additional Connection', 'titanium-mail-smtp' ) . '</span><h2>' . esc_html( $c['name'] ) . '</h2><p>' . esc_html__( 'Configure one additional provider connection for Free Smart Routing.', 'titanium-mail-smtp' ) . '</p></div><span class="tms-pill tms-pill-preview">' . esc_html__( 'Included in Free', 'titanium-mail-smtp' ) . '</span></div><div class="tms-switch-row"><label class="tms-switch-label"><input type="checkbox" name="tmsmtp_free_routing[additional_enabled]" value="1" ' . checked( ! empty( $settings['additional_enabled'] ), true, false ) . '> ' . esc_html__( 'Enable the Additional Connection', 'titanium-mail-smtp' ) . '</label></div><table class="form-table tms-form-table">';
+		$promotion_button = ! empty( $settings['additional_enabled'] ) && 'default' !== sanitize_key( (string) ( $c['mailer'] ?? '' ) )
+			? '<button type="submit" form="tmsmtp-free-promote-form" class="button tms-btn tms-btn-secondary" data-tmsmtp-free-promote>' . esc_html__( 'Set as Primary', 'titanium-mail-smtp' ) . '</button>'
+			: '';
+		echo '<section class="tms-card tms-connection-card"><div class="tms-card-head"><div><span class="tms-mini-label">' . esc_html__( 'Additional Connection', 'titanium-mail-smtp' ) . '</span><h2>' . esc_html( $c['name'] ) . '</h2><p>' . esc_html__( 'Configure one additional provider connection for Free Smart Routing.', 'titanium-mail-smtp' ) . '</p></div><div class="tms-card-head-actions">' . wp_kses( $promotion_button, array( 'button' => array( 'type' => true, 'form' => true, 'class' => true, 'data-tmsmtp-free-promote' => true ) ) ) . '<span class="tms-pill tms-pill-preview">' . esc_html__( 'Included in Free', 'titanium-mail-smtp' ) . '</span></div></div><div class="tms-switch-row"><label class="tms-switch-label"><input type="checkbox" name="tmsmtp_free_routing[additional_enabled]" value="1" ' . checked( ! empty( $settings['additional_enabled'] ), true, false ) . '> ' . esc_html__( 'Enable the Additional Connection', 'titanium-mail-smtp' ) . '</label></div><table class="form-table tms-form-table">';
 		$this->row( __( 'Connection name', 'titanium-mail-smtp' ), '<input class="regular-text" name="' . $p . '[name]" value="' . esc_attr( $c['name'] ) . '">' );
 		$this->row( __( 'Mailer', 'titanium-mail-smtp' ), '<select class="tms-select-medium tms-mailer-select" name="' . $p . '[mailer]"><option value="gmail" ' . selected( $c['mailer'], 'gmail', false ) . '>' . esc_html__( 'Gmail / Google Workspace (OAuth 2.0)', 'titanium-mail-smtp' ) . '</option><option value="microsoft" ' . selected( $c['mailer'], 'microsoft', false ) . '>' . esc_html__( 'Microsoft 365 / Outlook (OAuth 2.0)', 'titanium-mail-smtp' ) . '</option><option value="postmark" ' . selected( $c['mailer'], 'postmark', false ) . '>Postmark</option><option value="amazonses" ' . selected( $c['mailer'], 'amazonses', false ) . '>Amazon SES</option><option value="sendgrid" ' . selected( $c['mailer'], 'sendgrid', false ) . '>SendGrid</option><option value="mailgun" ' . selected( $c['mailer'], 'mailgun', false ) . '>Mailgun</option><option value="brevo" ' . selected( $c['mailer'], 'brevo', false ) . '>Brevo</option><option value="smtp" ' . selected( $c['mailer'], 'smtp', false ) . '>' . esc_html__( 'Other SMTP', 'titanium-mail-smtp' ) . '</option></select>' );
 		$this->row( __( 'From Email', 'titanium-mail-smtp' ), '<div class="tms-inline-fields"><input type="email" class="regular-text" name="' . $p . '[from_email]" value="' . esc_attr( $c['from_email'] ) . '"><label><input type="checkbox" name="' . $p . '[force_from_email]" value="1" ' . checked( ! empty( $c['force_from_email'] ), true, false ) . '> ' . esc_html__( 'Force', 'titanium-mail-smtp' ) . '</label></div>' );

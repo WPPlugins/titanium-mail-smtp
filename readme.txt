@@ -2,9 +2,9 @@
 Contributors: aplugins
 Tags: smtp, email routing, smart routing, gmail, oauth
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -193,6 +193,12 @@ Data sent to external services is described in the External services section abo
 5. Test Email tool for sending a message directly through the configured Primary or Additional Connection.
 
 == Changelog ==
+
+= 1.0.7 =
+* Confirmed compatibility with WordPress 7.2.
+
+= 1.0.6 =
+* Added a "Set as Primary" button to switch between Primary and Additional connections without deleting either connection.
 
 = 1.0.5 =
 * Pro: Improved webhook security and background delivery reliability.

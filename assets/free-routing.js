@@ -82,6 +82,12 @@
 			}
 		});
 		document.addEventListener('click', function (event) {
+			const promote = event.target && event.target.closest ? event.target.closest('[data-tmsmtp-free-promote]') : null;
+			if (promote && !window.confirm('Make this connection Primary? Unsaved edits will be discarded. The previous Primary will remain as Additional, and Smart Routing will be disabled until reviewed.')) {
+				event.preventDefault();
+				return;
+			}
+
 			const target = event.target instanceof Element ? event.target : null;
 			if (!target) {
 				return;
