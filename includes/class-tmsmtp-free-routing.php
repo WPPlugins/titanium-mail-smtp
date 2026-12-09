@@ -744,6 +744,9 @@ final class TMSMTP_Free_Routing {
 		} finally {
 			$this->forced_connection = '';
 		}
+		if ( $result && TMSMTP_Lite_Features::offline() ) {
+			$this->redirect_test( true, __( 'Offline Mode captured the test email.', 'titanium-mail-smtp' ) );
+		}
 		$this->redirect_test( (bool) $result, $result ? __( 'The test email was sent through the Additional Connection.', 'titanium-mail-smtp' ) : __( 'The Additional Connection test email failed.', 'titanium-mail-smtp' ) );
 	}
 

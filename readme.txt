@@ -1,10 +1,10 @@
-=== Titanium Mail SMTP – Smart Routing & Email Delivery ===
+=== Titanium Mail SMTP – Email Logs, Routing & Discord Alerts | Gmail, Outlook, Amazon SES, Brevo, Postmark & More ===
 Contributors: aplugins
 Tags: smtp, email routing, smart routing, gmail, oauth
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,45 +12,27 @@ Reliable WordPress email delivery with multiple providers, two connections, Retu
 
 == Description ==
 
-Titanium Mail SMTP is a rule-based WordPress email delivery plugin for websites that need to send different types of email through different providers.
+Titanium Mail SMTP sends WordPress emails through Gmail / Google Workspace, Microsoft 365 / Outlook, Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Other SMTP, or the WordPress default mailer.
 
-The Free version includes a Primary Connection, one Additional Connection, Gmail / Google Workspace OAuth 2.0, Microsoft 365 / Outlook OAuth 2.0, configurable SMTP Return Path, and advanced visual Smart Routing. Build grouped AND/OR conditions from the source plugin, recipients, sender, subject, email content, or headers. Conditions inside each group use AND logic, while groups are combined with OR logic. Messages that do not match a routing rule continue through the Primary Connection.
+= Smart Routing =
 
-This makes it possible, for example, to send WooCommerce messages through Gmail while WordPress system notifications use Amazon SES, or to route messages for a particular recipient domain through the Additional Connection.
+Free includes a Primary Connection and one independent Additional Connection. Build AND/OR rules using the source plugin, recipients, sender, subject, message content, or headers. Route WooCommerce order notifications through one provider and WordPress account emails through another. Unmatched messages use the Primary Connection.
 
-= Why it is different =
+= Free delivery tools =
 
-Titanium Mail SMTP Free is built around conditional delivery rather than only replacing the default WordPress mail transport. Both connections are usable delivery connections, and the visual rule builder can combine several conditions before selecting the Additional Connection.
+* Send test emails through either connection. Set From, Reply-To and SMTP Return Path where supported.
+* Import a supported primary connection from WP Mail SMTP and store supported credentials in settings or wp-config.php.
+* Add HTML with clickable links to plain-text emails and keep the original text.
+* Review seven days of email metadata, including status and recipient email addresses. Enable it under Settings > Misc.
+* Check SPF, DMARC and common DKIM records under Tools > DNS.
+* Use Offline Mode to capture emails locally while testing.
+* Receive a weekly email summary and enable email or Discord failure alerts.
 
-= What you can do =
+= Pro delivery tools =
 
-* Send WordPress email through Gmail / Google Workspace OAuth 2.0, Microsoft 365 / Outlook OAuth 2.0, Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Other SMTP, or WordPress default mail.
-* Configure one Primary Connection and one independent Additional Connection.
-* Build visual Smart Routing with AND rules inside groups and OR logic between groups.
-* Route by source plugin or WordPress core, To, CC, BCC, Reply-To, From Email, From Name, subject, message content, header name, or header value.
-* Use the Primary Connection automatically when no routing rule matches.
-* Set separate sender details and credentials for the two connections.
-* Connect Gmail with the send-only `gmail.send` OAuth scope and Microsoft with delegated `Mail.Send`, `Mail.ReadWrite`, and `offline_access`.
-* Configure a Return Path / envelope sender for WordPress default mail and Other SMTP, with the `tmsmtp_return_path` filter available for message-level customization.
-* Send a real test email through the Primary or Additional Connection.
-* Receive a simple administrator alert when WordPress reports a delivery failure.
-* Store supported credentials in plugin settings or in `wp-config.php` constants.
-* Import a supported primary connection from WP Mail SMTP without changing or deleting its original settings.
-* Keep normal WordPress mail active when no external provider is configured.
+Titanium Mail SMTP Pro adds unlimited additional connections, automatic backup delivery, protected background sending and retries, and Multisite Shared Connections. It also adds a Full Email Log with previews, search, CSV export and resend, provider-confirmed delivery tracking, masked SMTP diagnostics, grouped alerts, customizable reports, settings import/export, and additional migration tools.
 
-= Free routing and Pro reliability =
-
-The Additional Connection in Free is a routing destination. Free does not automatically use it as a backup when another delivery fails, and it does not add failed messages to an automatic retry queue.
-
-Titanium Mail SMTP Pro is available separately for sites that need unlimited additional connections, backup failover, durable Background Sending, Offline Mode, Multisite Shared Connections, automatic retries, protected attachment storage for background/retry delivery, the Full Email Log, CSV log export, isolated HTML preview, raw message body, redacted headers, SMTP diagnostics, manual resend, grouped email/Slack/Discord/Microsoft Teams failure alerts, weekly webhook summaries, detailed statistics, scheduled reports, portable settings export/import, Easy WP SMTP migration, and migration of supported WP Mail SMTP Pro connections, backup, and routing settings.
-
-= Useful for =
-
-* WooCommerce stores that separate order email from general site email
-* Membership, community, course, and subscription websites
-* Websites where several plugins send different types of transactional email
-* Agencies that need provider-specific routing without automatic failover
-* Contact-form and lead-generation websites
+Free's Additional Connection is available as a routing destination. Automatic failover and retries are available in Pro.
 
 == Installation ==
 
@@ -94,7 +76,7 @@ No. Email content and provider credentials are sent to an external email service
 
 = Does Free store a complete email log? =
 
-No. The Free version does not include the Full Email Log and does not intentionally keep a persistent copy of complete sent email content after delivery. WordPress, the selected email provider, the hosting environment, or another installed plugin may still process or store email according to its own configuration.
+The optional seven-day log stores sending metadata including subject, recipient email addresses, source, mailer, status, and error code. Complete message bodies, headers, and attachments are excluded. Offline Mode records the same limited metadata while suspending WordPress email sending.
 
 = Does the WP Mail SMTP importer delete the original settings? =
 
@@ -174,13 +156,19 @@ When Other SMTP is selected, email data and SMTP credentials are sent directly t
 
 When Default (WordPress mail) is selected, this plugin does not directly send email data to any of the providers listed above. The server, hosting provider, another WordPress component, or another installed plugin may still handle delivery according to its own configuration.
 
+= Discord Incoming Webhooks =
+
+If an administrator enables Discord failure alerts, Titanium posts the site hostname and a short mail error code to the configured Discord webhook when sending fails. The webhook URL contains the channel's token and is stored in the plugin settings. Alert payloads exclude recipient addresses, mail contents, and stack traces.
+
+This service is provided by Discord. Terms: https://discord.com/terms Privacy Policy: https://discord.com/privacy
+
 == Privacy ==
 
-Titanium Mail SMTP Free stores its settings, routing rules, provider configuration, OAuth access and refresh tokens, migration state, and cached public pricing data locally in the WordPress database. Supported provider client secrets and other credentials can instead be defined in `wp-config.php` constants. The Free version does not include a persistent Full Email Log.
+Titanium Mail SMTP Free stores its settings, routing rules, provider configuration, OAuth access and refresh tokens, migration state, and cached public pricing data locally in the WordPress database. Supported provider client secrets and other credentials can instead be defined in `wp-config.php` constants. The Free email log keeps recent metadata and recipient email addresses locally for seven days. WordPress Cron removes expired rows. Optional weekly summaries use daily aggregate counts without message details.
 
 Test-email and OAuth result messages may be stored temporarily in short-lived WordPress transients so the administrator can see the result after the request completes. Complete normal email content is not intentionally retained by the Free plugin after delivery.
 
-The **Delete Titanium Mail SMTP settings when the plugin is uninstalled** option controls removal of the plugin settings, migration markers, OAuth tokens stored within those settings, and pricing cache. Shared settings are preserved when a related Pro package still requires them.
+The **Delete Titanium Mail SMTP settings when the plugin is uninstalled** option controls removal of the plugin settings, migration markers, OAuth tokens stored within those settings, pricing cache, and the seven-day log and summary counters. Shared settings are preserved when a related Pro package still requires them.
 
 Data sent to external services is described in the External services section above. Each configured email provider, Freemius, AdminPlugins, the hosting environment, and other WordPress components may process data under their own terms and privacy policies.
 
@@ -193,6 +181,10 @@ Data sent to external services is described in the External services section abo
 5. Test Email tool for sending a message directly through the configured Primary or Additional Connection.
 
 == Changelog ==
+
+= 1.0.8 =
+* **Moved to Free:** 7-day email log, DNS checks (SPF, DMARC and common DKIM), Offline Mode, weekly email summary, and Discord failure alerts.
+* Added the Convert plain text emails to HTML setting under Settings → Misc. It defaults to on and keeps the original text alongside an HTML version with clickable links.
 
 = 1.0.7 =
 * Confirmed compatibility with WordPress 7.2.

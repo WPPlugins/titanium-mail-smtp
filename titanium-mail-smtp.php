@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name: Titanium Mail SMTP – Smart Routing & Email Delivery
+ * Plugin Name: Titanium Mail SMTP – Email Logs, Routing & Discord Alerts | Gmail, Outlook, Amazon SES, Brevo, Postmark & More
  * Plugin URI:  https://adminplugins.com/mail-smtp/
  * Description: Reliable WordPress email delivery with multiple providers, two connections, Return Path, Reply-To and visual AND/OR routing.
- * Version: 1.0.7
+ * Version: 1.0.8
  * Author: AdminPlugins
  * Author URI: https://adminplugins.com/
  * Text Domain: titanium-mail-smtp
@@ -28,7 +28,7 @@ if ( defined( 'TMSMTP_FILE' ) ) {
 	return;
 }
 
-define( 'TMSMTP_VERSION', '1.0.7' );
+define( 'TMSMTP_VERSION', '1.0.8' );
 define( 'TMSMTP_FILE', __FILE__ );
 define( 'TMSMTP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TMSMTP_URL', plugin_dir_url( __FILE__ ) );
@@ -177,11 +177,18 @@ require_once TMSMTP_DIR . 'includes/titanium-suite-header/titanium-suite-header.
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-more-plugins.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-oauth.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-oauth-controller.php';
+require_once TMSMTP_DIR . 'includes/class-tmsmtp-message-body.php';
+require_once TMSMTP_DIR . 'includes/class-tmsmtp-lite-storage.php';
+require_once TMSMTP_DIR . 'includes/class-tmsmtp-lite-features.php';
+require_once TMSMTP_DIR . 'includes/class-tmsmtp-email-log-display.php';
+require_once TMSMTP_DIR . 'includes/class-tmsmtp-lite-admin.php';
+require_once TMSMTP_DIR . 'includes/class-tmsmtp-dns-check.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-api-mailers.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-plugin.php';
 require_once TMSMTP_DIR . 'includes/class-tmsmtp-free-routing.php';
 
 register_activation_hook( __FILE__, array( 'TMSMTP_Plugin', 'activate' ) );
+register_deactivation_hook( __FILE__, array( 'TMSMTP_Lite_Features', 'deactivate' ) );
 
 if ( ! function_exists( 'tmsmtp_free_bootstrap_runtime' ) ) {
 	/**

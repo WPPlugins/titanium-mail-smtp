@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Titanium Mail SMTP – Smart Routing & Email Delivery 1.0.5\n"
+"Project-Id-Version: Titanium Mail SMTP 1.0.8\n"
 "Report-Msgid-Bugs-To: https://adminplugins.com/\n"
 "POT-Creation-Date: 2026-10-03 12:30+0000
 "
@@ -1337,8 +1337,8 @@ msgstr ""
 msgid "License & Plans"
 msgstr ""
 
-#: includes/class-tmsmtp-plugin.php:1480
-msgid "Mail SMTP – Smart Routing & Email Delivery"
+#: includes/class-tmsmtp-plugin.php:1611
+msgid "Mail SMTP"
 msgstr ""
 
 #: includes/class-tmsmtp-free-routing.php:755 includes/class-tmsmtp-plugin.php:2291
@@ -1835,4 +1835,389 @@ msgstr ""
 
 #: includes/class-tmsmtp-more-plugins.php:194
 msgid "WordPress.org repository health signals"
+msgstr ""
+
+msgid "Email format"
+msgstr ""
+
+msgid "Convert plain text emails to HTML"
+msgstr ""
+
+msgid "Adds an HTML version with clickable links and keeps the original plain text version."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:49
+msgid "Titanium Mail SMTP routes WordPress email through the delivery service selected and configured by an administrator. Depending on the selected provider, sender and recipient addresses, subject, message content, headers, attachments and provider authentication data can be transmitted to Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Gmail / Google Workspace, Microsoft 365 / Outlook, or the configured SMTP server. Gmail and Microsoft OAuth credentials and tokens are stored locally in WordPress so the site can refresh access and send mail. Microsoft OAuth requests Mail.Send and Mail.ReadWrite; the plugin uses Mail.ReadWrite to create temporary outgoing drafts and attach files through Microsoft Graph when the message cannot use the small direct-send path, and it does not intentionally read existing mailbox messages. An administrator-triggered Google Disconnect also sends the saved Google OAuth token to Google's revocation endpoint before local tokens are removed. The optional seven-day log stores sending metadata, subject and recipient email addresses. Offline Mode captures the same metadata while suspending sending. Optional Discord alerts disclose the site hostname and a mail error code. See the plugin readme External services section for the circumstances, service links, terms and privacy policies."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1290
+msgid "Enter a valid Discord channel webhook URL or disable Discord alerts before removing it."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1302
+msgid "Enter a valid recipient for the weekly email summary."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1541
+msgid "Offline Mode captured the test email."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1670
+msgid "Settings could not be fully saved."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:1670
+msgid "Check that WordPress can write plugin settings, create log tables and schedule WP-Cron events."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2219
+msgid "7-day email log"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2219
+msgid "Review recent email metadata with recipient email addresses."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2220
+msgid "DNS authentication check"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2220
+msgid "Check SPF, DMARC and common DKIM records."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2221
+msgid "Offline Mode"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2221
+msgid "Capture WordPress emails locally while testing."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2222
+msgid "Weekly email summary"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2222
+msgid "View accepted and failed send totals in your weekly email."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2223
+msgid "Discord failure alerts"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2223
+msgid "Send a brief delivery failure alert to a Discord channel."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2230
+msgid "Custom report schedules and connection statistics"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2474
+msgid "Discord alerts"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2474
+msgid "Send failures to Discord"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2476
+msgid "Discord webhook URL"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2476
+msgid "Webhook saved"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2476
+msgid "Paste the Discord channel webhook URL"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2478
+msgid "Remove saved webhook"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2480
+msgid "Alerts include the site hostname and error code. Repeated alerts are limited to one per minute."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2499
+msgid "Capture WordPress emails without sending them"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2500
+msgid "Use this on staging or development sites. Captured mail is listed in the 7-day email log."
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2502
+msgid "Log WordPress email activity"
+msgstr ""
+
+#: includes/class-tmsmtp-plugin.php:2503
+msgid "Store sending status, subject and recipient email addresses for seven days."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:647
+msgid "You are not allowed to switch the primary connection."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:658
+msgid "Enable and save the Additional Connection before promoting it."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:660
+msgid "WordPress default mail cannot be moved into an Additional Connection."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:664
+msgid "Configure and save the Additional Connection before promoting it."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:673
+msgid "Update the connection-specific wp-config.php credentials before promoting this connection."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:692
+msgid "Primary connection switched. Previous Primary saved as Additional. Smart Routing is disabled until reviewed. Send a test email."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:693
+msgid "The updated connection settings could not be verified."
+msgstr ""
+
+#: includes/class-tmsmtp-free-routing.php:833
+msgid "Set as Primary"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:18
+msgid "You are not allowed to use this tool."
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:41
+msgid "Domain authentication check"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:42
+msgid "Check SPF, DMARC and common DKIM records for a sending domain."
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:55
+msgid "Check DNS"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:63
+msgid "Time"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:64
+msgid "Status"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:68
+msgid "Source"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:69
+msgid "Error code"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:72
+msgid "Accepted for sending"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:73
+msgid "Failed"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:74
+msgid "Captured offline"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:77
+msgid "Review recent WordPress email activity. Message bodies and attachments are excluded."
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:80
+msgid "Enable email logging in Settings"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:84
+msgid "The email log was cleared."
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:84
+msgid "The email log could not be cleared."
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:98
+msgid "WordPress default"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:101
+msgid "WordPress core"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:120
+msgid "Delete all entries from the 7-day email log"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:120
+msgid "Clear log"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:132
+msgid "Receive accepted and failed send totals for the previous week after 09:00 on Mondays, in your WordPress site time zone. The summary is skipped when there is no sending activity."
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:133
+msgid "Send a weekly email summary"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:139
+msgid "Attempted"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:141
+msgid "Last weekly summary"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-features.php:135
+msgid "Titanium Mail SMTP: email sending failed on %1$s (%2$s)."
+msgstr ""
+
+#: includes/class-tmsmtp-lite-features.php:198
+msgid "[%s] Weekly email summary"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-features.php:203
+msgid "WordPress email activity from %1$s to %2$s\n\nAccepted for sending: %3$d\nFailed: %4$d"
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:13
+msgid "DNS lookup is unavailable on this server."
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:51
+msgid "SPF: %1$s | DMARC: %2$s | DKIM: %3$s"
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:52
+msgid "found"
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:52
+msgid "not found"
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:54
+msgid "common selector found"
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:54
+msgid "not detected with common selectors"
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:61
+msgid "Enter a sending domain to check."
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:78
+msgid "Enter a valid domain name, for example example.com."
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:103
+msgid "DNS lookup failed: %s"
+msgstr ""
+
+#: includes/class-tmsmtp-dns-check.php:106
+msgid "DNS lookup failed. Please try again."
+msgstr ""
+
+msgid "Settings saved. Email log or scheduling setup needs attention."
+msgstr ""
+
+msgid "Check database table permissions and the WordPress Cron configuration."
+msgstr ""
+
+msgid "Offline Mode is active."
+msgstr ""
+
+msgid "WordPress emails are captured locally. Sending is paused."
+msgstr ""
+
+msgid "Review complete sent and failed messages, resend logged email, inspect diagnostics and customize report schedules."
+msgstr ""
+
+#. Plugin Name of the plugin
+#: titanium-mail-smtp.php:3
+msgid "Titanium Mail SMTP – Email Logs, Routing & Discord Alerts | Gmail, Outlook, Amazon SES, Brevo, Postmark & More"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: titanium-mail-smtp.php:4
+msgid "https://adminplugins.com/mail-smtp/"
+msgstr ""
+
+#. Description of the plugin
+#: titanium-mail-smtp.php:5
+msgid "Reliable WordPress email delivery with multiple providers, two connections, Return Path, Reply-To and visual AND/OR routing."
+msgstr ""
+
+#. Author of the plugin
+#: titanium-mail-smtp.php:7
+msgid "AdminPlugins"
+msgstr ""
+
+#. Author URI of the plugin
+#: titanium-mail-smtp.php:8
+msgid "https://adminplugins.com/"
+msgstr ""
+
+#: includes/class-tmsmtp-email-log-display.php:58
+msgid "WordPress mail"
+msgstr ""
+
+#: includes/class-tmsmtp-email-log-display.php:69
+msgid "Unknown provider"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:65
+msgid "All"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:66
+msgid "Sent"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:68
+msgid "Offline"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:97
+msgid "There are no emails in this view."
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:108
+msgid "Previous"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:109
+msgid "Next"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:118
+msgid "Clear Log"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:125
+msgid "Date"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:129
+msgid "Connection"
+msgstr ""
+
+#: includes/class-tmsmtp-lite-admin.php:141
+msgid "(No subject)"
 msgstr ""

@@ -20,6 +20,8 @@ final class TMSMTP_Plugin {
 	}
 
 	private function __construct() {
+		TMSMTP_Lite_Features::register();
+		TMSMTP_Lite_Admin::register();
 		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
 		add_action( 'admin_menu', array( $this, 'hide_more_plugins_submenu' ), 999 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
@@ -44,7 +46,7 @@ final class TMSMTP_Plugin {
 			return;
 		}
 
-		$content = '<p>' . esc_html__( 'Titanium Mail SMTP routes WordPress email through the delivery service selected and configured by an administrator. Depending on the selected provider, sender and recipient addresses, subject, message content, headers, attachments and provider authentication data can be transmitted to Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Gmail / Google Workspace, Microsoft 365 / Outlook, or the configured SMTP server. Gmail and Microsoft OAuth credentials and tokens are stored locally in WordPress so the site can refresh access and send mail. Microsoft OAuth requests Mail.Send and Mail.ReadWrite; the plugin uses Mail.ReadWrite to create temporary outgoing drafts and attach files through Microsoft Graph when the message cannot use the small direct-send path, and it does not intentionally read existing mailbox messages. An administrator-triggered Google Disconnect also sends the saved Google OAuth token to Google\'s revocation endpoint before local tokens are removed. The Free version does not intentionally keep a persistent full copy of normal sent email after delivery. See the plugin readme External services section for the circumstances, service links, terms and privacy policies.', 'titanium-mail-smtp' ) . '</p>';
+		$content = '<p>' . esc_html__( 'Titanium Mail SMTP routes WordPress email through the delivery service selected and configured by an administrator. Depending on the selected provider, sender and recipient addresses, subject, message content, headers, attachments and provider authentication data can be transmitted to Postmark, Amazon SES, SendGrid, Mailgun, Brevo, Gmail / Google Workspace, Microsoft 365 / Outlook, or the configured SMTP server. Gmail and Microsoft OAuth credentials and tokens are stored locally in WordPress so the site can refresh access and send mail. Microsoft OAuth requests Mail.Send and Mail.ReadWrite; the plugin uses Mail.ReadWrite to create temporary outgoing drafts and attach files through Microsoft Graph when the message cannot use the small direct-send path, and it does not intentionally read existing mailbox messages. An administrator-triggered Google Disconnect also sends the saved Google OAuth token to Google\'s revocation endpoint before local tokens are removed. The optional seven-day log stores sending metadata, subject and recipient email addresses. Offline Mode captures the same metadata while suspending sending. Optional Discord alerts disclose the site hostname and a mail error code. See the plugin readme External services section for the circumstances, service links, terms and privacy policies.', 'titanium-mail-smtp' ) . '</p>';
 		wp_add_privacy_policy_content( __( 'Titanium Mail SMTP', 'titanium-mail-smtp' ), $content );
 	}
 
@@ -76,6 +78,7 @@ final class TMSMTP_Plugin {
 			return;
 		}
 
+		TMSMTP_Lite_Features::uninstall();
 		delete_option( self::OPTION );
 		if ( null === get_option( self::OPTION, null ) ) {
 			delete_option( self::WP_MAIL_SMTP_MIGRATION_OPTION );
@@ -104,6 +107,7 @@ final class TMSMTP_Plugin {
 			),
 			'alerts_enabled' => 0,
 			'alert_recipient' => get_option( 'admin_email' ),
+			'convert_plain_text_to_html' => 1,
 			'delete_on_uninstall' => 0,
 		);
 	}
@@ -818,7 +822,7 @@ final class TMSMTP_Plugin {
 		return $files;
 	}
 
-	private function send_postmark( $connection, $atts ) {
+	private function send_postmark( $connection, $atts, $include_generated_html = true ) {
 		$token = trim( (string) $connection['postmark_token'] );
 		if ( '' === $token ) {
 			return new WP_Error( 'tmsmtp_postmark_config', __( 'The Postmark server token is missing.', 'titanium-mail-smtp' ), $atts );
@@ -850,8 +854,7 @@ final class TMSMTP_Plugin {
 		if ( empty( $headers['content-type'] ) ) {
 			$content_type = (string) apply_filters( 'wp_mail_content_type', $content_type ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 		}
-		$has_html_markup = (bool) preg_match( '/<(?:!doctype\s+html|html|body|table|div|p|br|img|a)(?:\s|>)/i', $message );
-		$is_html         = false !== stripos( $content_type, 'text/html' ) || $has_html_markup;
+		list( $html, $from_markup, $generated_html ) = TMSMTP_Message_Body::api_html( $message, $content_type, ! empty( $headers['content-type'] ), $include_generated_html );
 
 		$body = array(
 			'From'          => $from_name ? sprintf( '"%s" <%s>', addcslashes( $from_name, '"' ), $from_email ) : $from_email,
@@ -859,11 +862,9 @@ final class TMSMTP_Plugin {
 			'Subject'       => isset( $atts['subject'] ) && is_scalar( $atts['subject'] ) ? (string) $atts['subject'] : '',
 			'MessageStream' => sanitize_text_field( $connection['message_stream'] ?: 'outbound' ),
 		);
-		if ( $is_html ) {
-			$body['HtmlBody'] = $has_html_markup ? $message : nl2br( make_clickable( esc_html( $message ) ) );
-			$body['TextBody'] = $has_html_markup ? $this->html_to_text( $message ) : $message;
-		} else {
-			$body['TextBody'] = $message;
+		$body['TextBody'] = $from_markup ? $this->html_to_text( $message ) : $message;
+		if ( null !== $html ) {
+			$body['HtmlBody'] = $html;
 		}
 		if ( $cc ) {
 			$body['Cc'] = implode( ', ', $cc );
@@ -910,6 +911,9 @@ final class TMSMTP_Plugin {
 		}
 		foreach ( array( 'HtmlBody', 'TextBody' ) as $field ) {
 			if ( isset( $body[ $field ] ) && strlen( $body[ $field ] ) > 5 * MB_IN_BYTES ) {
+				if ( $generated_html && 'HtmlBody' === $field ) {
+					return $this->send_postmark( $connection, $atts, false );
+				}
 				return new WP_Error( 'tmsmtp_postmark_body_too_large', __( 'The email body exceeds Postmark’s 5 MB body limit.', 'titanium-mail-smtp' ), $atts );
 			}
 		}
@@ -918,6 +922,9 @@ final class TMSMTP_Plugin {
 			$estimate += (int) ( 4 * ceil( $file['size'] / 3 ) ) + strlen( $file['name'] . $file['type'] . $file['cid'] ) + 128;
 		}
 		if ( $estimate > 10 * MB_IN_BYTES ) {
+			if ( $generated_html ) {
+				return $this->send_postmark( $connection, $atts, false );
+			}
 			return new WP_Error( 'tmsmtp_postmark_message_too_large', __( 'The email exceeds Postmark’s 10 MB encoded message limit.', 'titanium-mail-smtp' ), $atts );
 		}
 
@@ -938,6 +945,9 @@ final class TMSMTP_Plugin {
 			return new WP_Error( 'tmsmtp_postmark_json', __( 'The Postmark request could not be encoded.', 'titanium-mail-smtp' ), $atts );
 		}
 		if ( strlen( $json ) > 10 * MB_IN_BYTES ) {
+			if ( $generated_html ) {
+				return $this->send_postmark( $connection, $atts, false );
+			}
 			return new WP_Error( 'tmsmtp_postmark_message_too_large', __( 'The email exceeds Postmark’s 10 MB encoded message limit.', 'titanium-mail-smtp' ), $atts );
 		}
 		$response = wp_remote_post(
@@ -1046,6 +1056,14 @@ final class TMSMTP_Plugin {
 	}
 
 	public function configure_smtp( $phpmailer ) {
+		if ( 0 === strcasecmp( $phpmailer->ContentType, 'text/plain' )
+			&& '' === $phpmailer->AltBody && '' !== $phpmailer->Body
+			&& TMSMTP_Message_Body::conversion_enabled() ) {
+			$phpmailer->AltBody = $phpmailer->Body;
+			$phpmailer->Body    = TMSMTP_Message_Body::from_plain_text( $phpmailer->Body, $phpmailer->CharSet );
+			$phpmailer->isHTML( true );
+		}
+
 		if ( $this->bypass_provider ) {
 			return;
 		}
@@ -1097,6 +1115,15 @@ final class TMSMTP_Plugin {
 		}
 	}
 
+	public function is_internal_mail() {
+		return $this->bypass_provider;
+	}
+
+	public function mailer_for_log( $offline ) {
+		$connection = $this->connection();
+		return $offline || ! empty( $this->connection_status( $connection )['configured'] ) ? $connection['mailer'] : 'default';
+	}
+
 	public static function is_intentional_recipient_suppression( $error ) {
 		if ( ! is_wp_error( $error ) ) {
 			return false;
@@ -1118,6 +1145,10 @@ final class TMSMTP_Plugin {
 	}
 
 	public function mail_failed( $error ) {
+		if ( TMSMTP_Lite_Features::sending_summary() ) {
+			$this->captured_error = $error;
+			return;
+		}
 		if ( apply_filters( 'tmsmtp_pro_failure_handled', false, $error, $this->current_mail_args ) ) { return; }
 		if ( ! is_wp_error( $error ) ) {
 			return;
@@ -1219,7 +1250,7 @@ final class TMSMTP_Plugin {
 		check_admin_referer( 'tmsmtp_save' );
 
 		$tab = sanitize_key( wp_unslash( $_POST['tmsmtp_tab'] ?? 'connections' ) );
-		if ( ! in_array( $tab, array( 'connections', 'alerts', 'misc' ), true ) ) {
+		if ( ! in_array( $tab, array( 'connections', 'alerts', 'reports', 'misc' ), true ) ) {
 			wp_die( esc_html__( 'The submitted settings section is invalid.', 'titanium-mail-smtp' ) );
 		}
 
@@ -1250,8 +1281,33 @@ final class TMSMTP_Plugin {
 			if ( ! is_wp_error( $validation ) ) {
 				$settings['alerts_enabled']  = $enabled;
 				$settings['alert_recipient'] = $recipient;
+				$discord_enabled = '1' === ( $posted['lite_discord_enabled'] ?? '' );
+				$submitted_url = is_string( $posted['alert_discord_webhook'] ?? null ) ? trim( $posted['alert_discord_webhook'] ) : '';
+				$remove_url = '1' === ( $posted['lite_discord_remove'] ?? '' );
+				$webhook = $submitted_url ?: ( $settings['alert_discord_webhook'] ?? '' );
+				$validated_url = $remove_url ? '' : TMSMTP_Lite_Features::discord_url( $webhook );
+				if ( ( $discord_enabled || ( '' !== $submitted_url && ! $remove_url ) ) && '' === $validated_url ) {
+					$validation = new WP_Error( 'tmsmtp_lite_discord', __( 'Enter a valid Discord channel webhook URL or disable Discord alerts before removing it.', 'titanium-mail-smtp' ) );
+				} else {
+					$settings['lite_discord_enabled'] = $discord_enabled ? 1 : 0;
+					if ( $remove_url || '' !== $submitted_url ) {
+						$settings['alert_discord_webhook'] = $validated_url;
+					}
+				}
+			}
+		} elseif ( 'reports' === $tab ) {
+			$enabled = '1' === ( $posted['lite_summary_enabled'] ?? '' );
+			$raw     = is_string( $posted['lite_summary_recipient'] ?? null ) ? trim( $posted['lite_summary_recipient'] ) : '';
+			if ( $enabled && ! is_email( $raw ) ) {
+				$validation = new WP_Error( 'tmsmtp_lite_summary_recipient', __( 'Enter a valid recipient for the weekly email summary.', 'titanium-mail-smtp' ) );
+			} else {
+				$settings['lite_summary_enabled']   = $enabled ? 1 : 0;
+				$settings['lite_summary_recipient'] = sanitize_email( $raw );
 			}
 		} elseif ( 'misc' === $tab ) {
+			$settings['convert_plain_text_to_html'] = '1' === ( $posted['convert_plain_text_to_html'] ?? '' ) ? 1 : 0;
+			$settings['offline_mode'] = '1' === ( $posted['offline_mode'] ?? '' ) ? 1 : 0;
+			$settings['lite_log_enabled'] = '1' === ( $posted['lite_log_enabled'] ?? '' ) ? 1 : 0;
 			$settings['delete_on_uninstall'] = empty( $posted['delete_on_uninstall'] ) ? 0 : 1;
 		}
 
@@ -1270,14 +1326,19 @@ final class TMSMTP_Plugin {
 			exit;
 		}
 
+		$needs_storage = ! empty( $settings['lite_log_enabled'] ) || ! empty( $settings['lite_summary_enabled'] ) || ! empty( $settings['offline_mode'] );
+		$storage_ok = ! $needs_storage || TMSMTP_Lite_Storage::ready();
+		// Offline Mode still takes effect if the database cannot create the log tables.
 		$saved = $this->save_settings( $settings );
+		$setup_error = $saved && ( ! TMSMTP_Lite_Features::ensure_cron() || ! $storage_ok );
 		wp_safe_redirect(
 			add_query_arg(
 				array(
 					'page'              => 'titanium-mail-smtp-settings',
 					'tab'               => $tab,
-					'tmsmtp_saved'      => $saved ? 1 : 0,
+					'tmsmtp_saved'      => $saved && ! $setup_error ? 1 : 0,
 					'tmsmtp_save_error' => $saved ? 0 : 1,
+					'tmsmtp_lite_setup_error' => $setup_error ? 1 : 0,
 				),
 				admin_url( 'admin.php' )
 			)
@@ -1475,7 +1536,8 @@ final class TMSMTP_Plugin {
 			$ok = wp_mail( $to, $subject, $message, array( 'Content-Type: text/html; charset=UTF-8' ) );
 		}
 		$message = $ok ? '' : ( $this->captured_error instanceof WP_Error ? $this->captured_error->get_error_message() : __( 'WordPress could not send the test email. Check the selected provider credentials and From Email settings.', 'titanium-mail-smtp' ) );
-		if ( $ok && ! empty( $status['default'] ) ) { $message = __( 'The test email was handed to WordPress default mail. No external provider is configured.', 'titanium-mail-smtp' ); }
+		if ( $ok && TMSMTP_Lite_Features::offline() ) { $message = __( 'Offline Mode captured the test email.', 'titanium-mail-smtp' ); }
+		elseif ( $ok && ! empty( $status['default'] ) ) { $message = __( 'The test email was handed to WordPress default mail. No external provider is configured.', 'titanium-mail-smtp' ); }
 		set_transient( 'tmsmtp_test_result_' . get_current_user_id(), array( 'status' => $ok ? 'success' : 'failed', 'message' => $message, 'recipient' => $to ), MINUTE_IN_SECONDS * 5 );
 		wp_safe_redirect( add_query_arg( array( 'page' => 'titanium-mail-smtp-tools', 'tab' => 'test-email', 'tmsmtp_test_result' => $ok ? 'success' : 'failed' ), admin_url( 'admin.php' ) ) );
 		exit;
@@ -1506,9 +1568,7 @@ final class TMSMTP_Plugin {
 		if ( 'tools' === $section ) {
 			$page_slug = 'titanium-mail-smtp-tools';
 			$tabs      = array( 'test-email' => __( 'Test Email', 'titanium-mail-smtp' ) );
-			if ( $this->premium_available() ) {
-				$tabs['dns-check'] = __( 'DNS', 'titanium-mail-smtp' );
-			}
+			$tabs['dns-check'] = __( 'DNS', 'titanium-mail-smtp' );
 			$tabs['email-log']    = __( 'Email Log', 'titanium-mail-smtp' );
 			$tabs['more-plugins'] = __( 'More Plugins', 'titanium-mail-smtp' );
 			$more_plugins_slug    = 'titanium-mail-smtp-more-plugins-tools';
@@ -1548,7 +1608,7 @@ final class TMSMTP_Plugin {
 	private function render_suite_header( $allow_page_dark_mode = true ) {
 		Titanium_Suite_Header::render(
 			array(
-				'title'            => __( 'Mail SMTP – Smart Routing & Email Delivery', 'titanium-mail-smtp' ),
+				'title'            => __( 'Mail SMTP', 'titanium-mail-smtp' ),
 				'edition'          => $this->premium_available() ? __( 'Pro', 'titanium-mail-smtp' ) : __( 'Free', 'titanium-mail-smtp' ),
 				'version'          => TMSMTP_VERSION,
 				'storage_key'      => 'titaniumSuiteDarkMode',
@@ -1563,9 +1623,7 @@ final class TMSMTP_Plugin {
 		if ( 'tools' === $section ) {
 			$page_slug = 'titanium-mail-smtp-tools';
 			$tabs = array( 'test-email' => __( 'Test Email', 'titanium-mail-smtp' ) );
-			if ( $this->premium_available() ) {
-				$tabs['dns-check'] = __( 'DNS', 'titanium-mail-smtp' );
-			}
+			$tabs['dns-check'] = __( 'DNS', 'titanium-mail-smtp' );
 			$tabs['email-log']    = __( 'Email Log', 'titanium-mail-smtp' );
 			$tabs['more-plugins'] = __( 'More Plugins', 'titanium-mail-smtp' );
 			$default_tab = 'test-email';
@@ -1608,6 +1666,11 @@ final class TMSMTP_Plugin {
 			$this->render_result_message( 'error', __( 'Settings could not be saved.', 'titanium-mail-smtp' ), is_scalar( $message ) ? (string) $message : __( 'One or more submitted values are invalid.', 'titanium-mail-smtp' ) );
 		} elseif ( filter_input( INPUT_GET, 'tmsmtp_save_error', FILTER_VALIDATE_INT ) ) {
 			$this->render_result_message( 'error', __( 'Settings could not be saved.', 'titanium-mail-smtp' ), __( 'The database value did not match the submitted settings after writing.', 'titanium-mail-smtp' ) );
+		} elseif ( filter_input( INPUT_GET, 'tmsmtp_lite_setup_error', FILTER_VALIDATE_INT ) ) {
+			$this->render_result_message( 'error', __( 'Settings saved. Email log or scheduling setup needs attention.', 'titanium-mail-smtp' ), __( 'Check database table permissions and the WordPress Cron configuration.', 'titanium-mail-smtp' ) );
+		}
+		if ( ! $this->premium_available() && ! empty( $s['offline_mode'] ) ) {
+			$this->render_result_message( 'info', __( 'Offline Mode is active.', 'titanium-mail-smtp' ), __( 'WordPress emails are captured locally. Sending is paused.', 'titanium-mail-smtp' ) );
 		}
 		if ( 'tools' === $section ) { $this->render_tool_notices( $tab ); }
 		if ( 'settings' === $section && class_exists( 'TMSMTP_OAuth_Controller' ) ) {
@@ -1628,12 +1691,13 @@ final class TMSMTP_Plugin {
 			if ( 'connections' === $tab ) { $this->render_connections( $s ); }
 			elseif ( 'routing' === $tab ) { TMSMTP_Free_Routing::instance()->render_admin(); }
 			elseif ( 'alerts' === $tab ) { $this->render_alerts( $s ); }
-			elseif ( 'reports' === $tab ) { $this->render_pro_preview( __( 'Email Reports', 'titanium-mail-smtp' ), __( 'Receive daily, weekly or monthly delivery statistics by email.', 'titanium-mail-smtp' ), array( __( 'Successful and failed counts', 'titanium-mail-smtp' ), __( 'Backup delivery statistics', 'titanium-mail-smtp' ), __( 'Scheduled reports', 'titanium-mail-smtp' ) ) ); }
+			elseif ( 'reports' === $tab ) { TMSMTP_Lite_Admin::render_reports( $s ); }
 			elseif ( 'misc' === $tab ) { $this->render_misc( $s ); }
 			else { $this->render_more_plugins(); }
 		} else {
 			if ( 'test-email' === $tab ) { $this->render_test_email_tool(); }
-			elseif ( 'email-log' === $tab ) { $this->render_pro_preview( __( 'Full Email Log', 'titanium-mail-smtp' ), __( 'Review sent and failed emails with their complete content and source.', 'titanium-mail-smtp' ), array( __( 'Full HTML and text body', 'titanium-mail-smtp' ), __( 'Email source detection', 'titanium-mail-smtp' ), __( 'Resend any logged email', 'titanium-mail-smtp' ) ) ); }
+			elseif ( 'dns-check' === $tab ) { TMSMTP_Lite_Admin::render_dns( $s['connection']['from_email'] ); }
+			elseif ( 'email-log' === $tab ) { TMSMTP_Lite_Admin::render_log( $s ); }
 			else { $this->render_more_plugins(); }
 		}
 		echo '</div></div>';
@@ -1716,6 +1780,10 @@ final class TMSMTP_Plugin {
 		}
 		$admin_style_dependencies = $is_upgrade_page ? array( 'tmsmtp-pricing' ) : array();
 		wp_enqueue_style( 'tmsmtp-admin', TMSMTP_URL . 'assets/admin.css', $admin_style_dependencies, TMSMTP_VERSION );
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Select page assets only.
+		if ( 'titanium-mail-smtp-tools' === $page && 'email-log' === $tab ) {
+			wp_enqueue_style( 'tmsmtp-email-log', TMSMTP_URL . 'assets/email-log.css', array( 'tmsmtp-admin' ), (string) filemtime( TMSMTP_DIR . 'assets/email-log.css' ) );
+		}
 
 		Titanium_Suite_Header::enqueue_assets(
 			array(
@@ -2155,13 +2223,18 @@ final class TMSMTP_Plugin {
 			array( 'label' => __( 'Visual AND/OR Smart Routing', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Route by recipients, sender, subject, content, headers, or the source plugin.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'One-time WP Mail SMTP migration', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Imports a supported primary mailer without deleting the source settings.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'Test email tools', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Send real test emails through the Primary and Additional Connections.', 'titanium-mail-smtp' ) ),
+			array( 'label' => __( '7-day email log', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Review recent email metadata with recipient email addresses.', 'titanium-mail-smtp' ) ),
+			array( 'label' => __( 'DNS authentication check', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Check SPF, DMARC and common DKIM records.', 'titanium-mail-smtp' ) ),
+			array( 'label' => __( 'Offline Mode', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Capture WordPress emails locally while testing.', 'titanium-mail-smtp' ) ),
+			array( 'label' => __( 'Weekly email summary', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'View accepted and failed send totals in your weekly email.', 'titanium-mail-smtp' ) ),
+			array( 'label' => __( 'Discord failure alerts', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Send a brief delivery failure alert to a Discord channel.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'Simple email failure alerts', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Send a notification when WordPress reports a delivery failure.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'wp-config.php credential constants', 'titanium-mail-smtp' ), 'free' => true, 'detail' => __( 'Keep supported API keys and SMTP passwords outside the WordPress database.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'Unlimited additional connections', 'titanium-mail-smtp' ), 'free' => false, 'detail' => __( 'Create as many provider connections and routing targets as the site needs.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'Automatic backup delivery and failover', 'titanium-mail-smtp' ), 'free' => false, 'detail' => __( 'Retry through a selected backup connection when the chosen delivery fails.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'Protected failure alerts and grouped summaries', 'titanium-mail-smtp' ), 'free' => false, 'detail' => __( 'Reduce alert loops and combine repeated failures into clearer notifications.', 'titanium-mail-smtp' ) ),
 			array( 'label' => __( 'Full Email Log, automatic retry, and masked transcript for SMTP deliveries', 'titanium-mail-smtp' ), 'free' => false, 'detail' => __( 'Store complete messages for support, automatic retry, and manual resend while masking authentication data.', 'titanium-mail-smtp' ) ),
-			array( 'label' => __( 'Daily, weekly or monthly reports', 'titanium-mail-smtp' ), 'free' => false, 'detail' => __( 'Receive sent, failed and successful backup-delivery statistics by email.', 'titanium-mail-smtp' ) ),
+			array( 'label' => __( 'Custom report schedules and connection statistics', 'titanium-mail-smtp' ), 'free' => false, 'detail' => __( 'Receive sent, failed and successful backup-delivery statistics by email.', 'titanium-mail-smtp' ) ),
 		);
 	}
 	private function render_locked_pro_feature_card( $index, $title, $description ) {
@@ -2250,7 +2323,7 @@ final class TMSMTP_Plugin {
 		echo '<section class="tmsmtp-pro-section tmsmtp-pro-feature-showcase"><div class="tmsmtp-pro-section-header tmsmtp-section-header-centered"><span class="tmsmtp-section-eyebrow">' . esc_html__( 'Pro toolkit', 'titanium-mail-smtp' ) . '</span><h2>' . esc_html__( 'Built for reliable email delivery', 'titanium-mail-smtp' ) . '</h2><p>' . esc_html__( 'Scale beyond Free routing with unlimited connections, automatic recovery, complete delivery records and scheduled reporting.', 'titanium-mail-smtp' ) . '</p></div><div class="tmsmtp-pro-preview-grid">';
 		$this->render_locked_pro_feature_card( '01', __( 'Unlimited Connections', 'titanium-mail-smtp' ), __( 'Create and test as many provider connections and routing targets as the site needs.', 'titanium-mail-smtp' ) );
 		$this->render_locked_pro_feature_card( '02', __( 'Backup & Automatic Retry', 'titanium-mail-smtp' ), __( 'Fail over to a selected backup connection and protect failed messages in the automatic retry queue.', 'titanium-mail-smtp' ) );
-		$this->render_locked_pro_feature_card( '03', __( 'Full Log & Reports', 'titanium-mail-smtp' ), __( 'Review complete sent and failed messages, resend any logged email, inspect diagnostics and receive scheduled reports.', 'titanium-mail-smtp' ) );
+		$this->render_locked_pro_feature_card( '03', __( 'Full Log & Reports', 'titanium-mail-smtp' ), __( 'Review complete sent and failed messages, resend logged email, inspect diagnostics and customize report schedules.', 'titanium-mail-smtp' ) );
 		echo '</div>';
 		echo '<a class="tmsmtp-feature-request-panel tmsmtp-feature-request-panel--link" href="' . esc_url( 'https://adminplugins.com/contact/' ) . '"><div class="tmsmtp-feature-request-orb" aria-hidden="true"></div><div><span class="tmsmtp-section-eyebrow">' . esc_html__( 'Have a useful idea?', 'titanium-mail-smtp' ) . '</span><h3>' . esc_html__( 'Feature requests are welcome', 'titanium-mail-smtp' ) . '</h3><p>' . esc_html__( 'If your email workflow needs a feature that would help other users too, send the idea in.', 'titanium-mail-smtp' ) . '</p><span class="tmsmtp-feature-request-cta">' . esc_html__( 'Open Contact Us', 'titanium-mail-smtp' ) . '</span></div></a>';
 		echo '</section>';
@@ -2404,6 +2477,15 @@ final class TMSMTP_Plugin {
 		echo '<div class="tmsmtp-card"><div class="tmsmtp-card-head"><div><span class="tmsmtp-mini-label">' . esc_html__( 'Alerts', 'titanium-mail-smtp' ) . '</span><h2>' . esc_html__( 'Email failure alert', 'titanium-mail-smtp' ) . '</h2><p>' . esc_html__( 'Send one simple notification when WordPress reports a delivery failure.', 'titanium-mail-smtp' ) . '</p></div></div><table class="form-table tmsmtp-form-table">';
 		$this->row( __( 'Enable alerts', 'titanium-mail-smtp' ), '<label><input type="checkbox" name="tmsmtp[alerts_enabled]" value="1" ' . checked( ! empty( $s['alerts_enabled'] ), true, false ) . '> ' . esc_html__( 'Send a failure notification', 'titanium-mail-smtp' ) . '</label>' );
 		$this->row( __( 'Recipient', 'titanium-mail-smtp' ), '<input type="email" class="regular-text" name="tmsmtp[alert_recipient]" value="' . esc_attr( $s['alert_recipient'] ) . '">' );
+		echo '</table></div><div class="tmsmtp-card"><h2>' . esc_html__( 'Discord failure alerts', 'titanium-mail-smtp' ) . '</h2><table class="form-table tmsmtp-form-table">';
+		$this->row( __( 'Discord alerts', 'titanium-mail-smtp' ), '<label><input type="checkbox" name="tmsmtp[lite_discord_enabled]" value="1" ' . checked( ! empty( $s['lite_discord_enabled'] ), true, false ) . '> ' . esc_html__( 'Send failures to Discord', 'titanium-mail-smtp' ) . '</label>' );
+		$saved_url = ! empty( $s['alert_discord_webhook'] );
+		$field = '<input aria-label="' . esc_attr__( 'Discord webhook URL', 'titanium-mail-smtp' ) . '" type="password" autocomplete="new-password" class="regular-text" name="tmsmtp[alert_discord_webhook]" placeholder="' . esc_attr( $saved_url ? __( 'Webhook saved', 'titanium-mail-smtp' ) : __( 'Paste the Discord channel webhook URL', 'titanium-mail-smtp' ) ) . '">';
+		if ( $saved_url ) {
+			$field .= '<p><label><input type="checkbox" name="tmsmtp[lite_discord_remove]" value="1"> ' . esc_html__( 'Remove saved webhook', 'titanium-mail-smtp' ) . '</label></p>';
+		}
+		$field .= '<p class="description">' . esc_html__( 'Alerts include the site hostname and error code. Repeated alerts are limited to one per minute.', 'titanium-mail-smtp' ) . '</p>';
+		$this->row( __( 'Discord webhook URL', 'titanium-mail-smtp' ), $field );
 		echo '</table></div><div class="tmsmtp-submit-row"><button type="submit" class="button tmsmtp-btn" name="tmsmtp_save_button" value="1">' . esc_html__( 'Save Settings', 'titanium-mail-smtp' ) . '</button></div></form>';
 		$this->render_pro_preview( __( 'Backup Connection', 'titanium-mail-smtp' ), __( 'Retry a failed email once through a separate connection.', 'titanium-mail-smtp' ), array( __( 'Single fallback connection', 'titanium-mail-smtp' ), __( 'No fallback loops', 'titanium-mail-smtp' ), __( 'Failure status retained', 'titanium-mail-smtp' ) ) );
 	}
@@ -2416,7 +2498,23 @@ final class TMSMTP_Plugin {
 		echo '<div class="tmsmtp-card-head"><div><span class="tmsmtp-mini-label">' . esc_html__( 'Test Email', 'titanium-mail-smtp' ) . '</span><h2>' . esc_html__( 'Send a test email', 'titanium-mail-smtp' ) . '</h2><p>' . esc_html( $status['message'] ) . '</p></div></div><input type="email" class="regular-text" name="test_to" value="' . esc_attr( get_option( 'admin_email' ) ) . '"><div class="tmsmtp-submit-row"><button type="submit" class="button tmsmtp-btn">' . esc_html__( 'Send Test Email', 'titanium-mail-smtp' ) . '</button></div></form>';
 	}
 
-	private function render_misc($s){echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';wp_nonce_field('tmsmtp_save');echo '<input type="hidden" name="action" value="tmsmtp_save"><input type="hidden" name="tmsmtp_tab" value="misc"><div class="tmsmtp-card"><div class="tmsmtp-card-head"><div><span class="tmsmtp-mini-label">' . esc_html__( 'Misc', 'titanium-mail-smtp' ) . '</span><h2>' . esc_html__( 'Data removal', 'titanium-mail-smtp' ) . '</h2></div></div><label><input type="checkbox" name="tmsmtp[delete_on_uninstall]" value="1" '.checked(!empty($s['delete_on_uninstall']),true,false).'> ' . esc_html__( 'Delete Titanium Mail SMTP settings when the plugin is uninstalled', 'titanium-mail-smtp' ) . '</label></div><div class="tmsmtp-submit-row"><button type="submit" class="button tmsmtp-btn">' . esc_html__( 'Save Settings', 'titanium-mail-smtp' ) . '</button></div></form>';}
+	private function render_misc( $settings ) {
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'tmsmtp_save' );
+		echo '<input type="hidden" name="action" value="tmsmtp_save"><input type="hidden" name="tmsmtp_tab" value="misc">';
+		echo '<div class="tmsmtp-card"><h2>' . esc_html__( 'Offline Mode', 'titanium-mail-smtp' ) . '</h2>';
+		echo '<p><label><input type="checkbox" name="tmsmtp[offline_mode]" value="1" ' . checked( ! empty( $settings['offline_mode'] ), true, false ) . '> ' . esc_html__( 'Capture WordPress emails without sending them', 'titanium-mail-smtp' ) . '</label></p>';
+		echo '<p class="description">' . esc_html__( 'Use this on staging or development sites. Captured mail is listed in the 7-day email log.', 'titanium-mail-smtp' ) . '</p></div>';
+		echo '<div class="tmsmtp-card"><h2>' . esc_html__( '7-day email log', 'titanium-mail-smtp' ) . '</h2>';
+		echo '<p><label><input type="checkbox" name="tmsmtp[lite_log_enabled]" value="1" ' . checked( ! empty( $settings['lite_log_enabled'] ), true, false ) . '> ' . esc_html__( 'Log WordPress email activity', 'titanium-mail-smtp' ) . '</label></p>';
+		echo '<p class="description">' . esc_html__( 'Store sending status, subject and recipient email addresses for seven days.', 'titanium-mail-smtp' ) . '</p></div>';
+		echo '<div class="tmsmtp-card"><div class="tmsmtp-card-head"><div><span class="tmsmtp-mini-label">' . esc_html__( 'Misc', 'titanium-mail-smtp' ) . '</span><h2>' . esc_html__( 'Email format', 'titanium-mail-smtp' ) . '</h2></div></div>';
+		echo '<label><input type="checkbox" name="tmsmtp[convert_plain_text_to_html]" value="1" ' . checked( ! empty( $settings['convert_plain_text_to_html'] ), true, false ) . '> ' . esc_html__( 'Convert plain text emails to HTML', 'titanium-mail-smtp' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'Adds an HTML version with clickable links and keeps the original plain text version.', 'titanium-mail-smtp' ) . '</p></div>';
+		echo '<div class="tmsmtp-card"><div class="tmsmtp-card-head"><div><span class="tmsmtp-mini-label">' . esc_html__( 'Misc', 'titanium-mail-smtp' ) . '</span><h2>' . esc_html__( 'Data removal', 'titanium-mail-smtp' ) . '</h2></div></div>';
+		echo '<label><input type="checkbox" name="tmsmtp[delete_on_uninstall]" value="1" ' . checked( ! empty( $settings['delete_on_uninstall'] ), true, false ) . '> ' . esc_html__( 'Delete Titanium Mail SMTP settings when the plugin is uninstalled', 'titanium-mail-smtp' ) . '</label></div>';
+		echo '<div class="tmsmtp-submit-row"><button type="submit" class="button tmsmtp-btn">' . esc_html__( 'Save Settings', 'titanium-mail-smtp' ) . '</button></div></form>';
+	}
 	private function render_pro_preview($title,$description,$items){echo '<div class="tmsmtp-card tmsmtp-pro-preview" aria-label="'.esc_attr($title).'"><div class="tmsmtp-card-head"><div><span class="tmsmtp-mini-label">'.esc_html($title).'</span><p>'.esc_html($description).'</p></div><span class="tmsmtp-pill tmsmtp-pill-pro">' . esc_html__( 'PRO', 'titanium-mail-smtp' ) . '</span></div><div class="tmsmtp-preview-lines">';foreach($items as $item)echo '<div class="tmsmtp-preview-line"><span></span>'.esc_html($item).'</div>';echo '</div></div>'; }
 	private function row( $label, $field, $class = '' ) {
 		echo '<tr' . ( $class ? ' class="' . esc_attr( $class ) . '"' : '' ) . '><th scope="row">' . esc_html( $label ) . '</th><td>' . wp_kses( $field, self::allowed_form_html() ) . '</td></tr>';

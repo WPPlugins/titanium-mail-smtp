@@ -5,6 +5,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Only local validation failures use this type; no provider request has been sent.
+final class TMSMTP_API_Size_Error extends WP_Error {}
+
 final class TMSMTP_API_Mailers {
 	const MICROSOFT_DIRECT_PAYLOAD_BYTES   = 3 * MB_IN_BYTES;
 	const MICROSOFT_SIMPLE_ATTACHMENT_MAX = 3000000; // Microsoft Graph documents the simple attachment path as strictly under 3 MB.
@@ -13,27 +16,36 @@ final class TMSMTP_API_Mailers {
 
 
 	public static function send( $connection, $atts ) {
+		$result = self::send_provider( $connection, $atts, true );
+		if ( $result instanceof TMSMTP_API_Size_Error && TMSMTP_Message_Body::conversion_enabled() ) {
+			// Give the original message the same size allowance it had before conversion.
+			return self::send_provider( $connection, $atts, false );
+		}
+		return $result;
+	}
+
+	private static function send_provider( $connection, $atts, $include_generated_html ) {
 		$mailer = isset( $connection['mailer'] ) && is_scalar( $connection['mailer'] ) ? sanitize_key( (string) $connection['mailer'] ) : '';
 
 		switch ( $mailer ) {
 			case 'sendgrid':
-				return self::send_sendgrid( $connection, $atts );
+				return self::send_sendgrid( $connection, $atts, $include_generated_html );
 			case 'mailgun':
-				return self::send_mailgun( $connection, $atts );
+				return self::send_mailgun( $connection, $atts, $include_generated_html );
 			case 'brevo':
-				return self::send_brevo( $connection, $atts );
+				return self::send_brevo( $connection, $atts, $include_generated_html );
 			case 'amazonses':
-				return self::send_amazon_ses( $connection, $atts );
+				return self::send_amazon_ses( $connection, $atts, $include_generated_html );
 			case 'gmail':
-				return self::send_gmail( $connection, $atts );
+				return self::send_gmail( $connection, $atts, $include_generated_html );
 			case 'microsoft':
-				return self::send_microsoft( $connection, $atts );
+				return self::send_microsoft( $connection, $atts, $include_generated_html );
 		}
 
 		return new WP_Error( 'tmsmtp_api_mailer', __( 'Unsupported API mailer.', 'titanium-mail-smtp' ), $atts );
 	}
 
-	private static function parts( $connection, $atts ) {
+	private static function parts( $connection, $atts, $include_generated_html ) {
 		$headers = self::parse_headers( isset( $atts['headers'] ) ? $atts['headers'] : array() );
 		$host    = wp_parse_url( network_home_url(), PHP_URL_HOST );
 		$host    = is_string( $host ) ? preg_replace( '/^www\./i', '', $host ) : '';
@@ -55,10 +67,8 @@ final class TMSMTP_API_Mailers {
 		if ( empty( $headers['content-type'] ) ) {
 			$content_type = (string) apply_filters( 'wp_mail_content_type', $content_type ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 		}
-		$has_html_markup = (bool) preg_match( '/<(?:!doctype\s+html|html|body|table|div|p|br|img|a)(?:\s|>)/i', $message );
-		$is_html         = false !== stripos( $content_type, 'text/html' ) || $has_html_markup;
-		$html            = $is_html ? ( $has_html_markup ? $message : nl2br( make_clickable( esc_html( $message ) ) ) ) : '';
-		$text            = $is_html && $has_html_markup ? self::html_to_text( $message ) : $message;
+		list( $html, $from_markup ) = TMSMTP_Message_Body::api_html( $message, $content_type, ! empty( $headers['content-type'] ), $include_generated_html );
+		$text = $from_markup ? self::html_to_text( $message ) : $message;
 
 		$configured_reply_to = is_email( $connection['reply_to'] ?? '' ) ? (string) $connection['reply_to'] : '';
 		$message_reply_to    = ! empty( $headers['reply-to'] ) ? implode( ', ', self::valid_address_strings( $headers['reply-to'] ) ) : '';
@@ -110,7 +120,7 @@ final class TMSMTP_API_Mailers {
 			'bcc'         => self::valid_address_strings( isset( $headers['bcc'] ) ? $headers['bcc'] : array() ),
 			'reply_to'    => $reply_to,
 			'subject'     => isset( $atts['subject'] ) && is_scalar( $atts['subject'] ) ? (string) $atts['subject'] : '',
-			'html'        => $html,
+			'html'        => $html ?? '',
 			'text'        => $text,
 			'attachments' => $files,
 			'headers'     => $custom_headers,
@@ -178,6 +188,17 @@ final class TMSMTP_API_Mailers {
 			'email' => sanitize_email( $value ),
 			'name'  => '',
 		);
+	}
+
+	public static function recipient_emails( $values ) {
+		$emails = array();
+		foreach ( self::list_values( $values ) as $value ) {
+			$address = self::address( $value );
+			if ( is_email( $address['email'] ) ) {
+				$emails[] = $address['email'];
+			}
+		}
+		return array_values( array_unique( $emails ) );
 	}
 
 	private static function valid_address_strings( $values ) {
@@ -266,11 +287,11 @@ final class TMSMTP_API_Mailers {
 
 	private static function validate_size( $bytes, $limit, $memory_bytes, $provider, $atts ) {
 		if ( $bytes > $limit ) {
-			return new WP_Error( 'tmsmtp_' . sanitize_key( $provider ) . '_message_too_large', sprintf( /* translators: %s: email provider name. */ __( 'The email exceeds %s’s message size limit.', 'titanium-mail-smtp' ), $provider ), $atts );
+			return new TMSMTP_API_Size_Error( 'tmsmtp_' . sanitize_key( $provider ) . '_message_too_large', sprintf( /* translators: %s: email provider name. */ __( 'The email exceeds %s’s message size limit.', 'titanium-mail-smtp' ), $provider ), $atts );
 		}
 		$memory_limit = wp_convert_hr_to_bytes( ini_get( 'memory_limit' ) );
 		if ( $memory_limit > 0 && memory_get_usage( true ) + $memory_bytes > (int) floor( $memory_limit * 0.9 ) ) {
-			return new WP_Error( 'tmsmtp_' . sanitize_key( $provider ) . '_memory', sprintf( /* translators: %s: email provider name. */ __( 'There is not enough PHP memory to safely build the %s email.', 'titanium-mail-smtp' ), $provider ), $atts );
+			return new TMSMTP_API_Size_Error( 'tmsmtp_' . sanitize_key( $provider ) . '_memory', sprintf( /* translators: %s: email provider name. */ __( 'There is not enough PHP memory to safely build the %s email.', 'titanium-mail-smtp' ), $provider ), $atts );
 		}
 		return true;
 	}
@@ -297,7 +318,7 @@ final class TMSMTP_API_Mailers {
 			return new WP_Error( 'tmsmtp_' . $name . '_json', __( 'The request could not be encoded.', 'titanium-mail-smtp' ), $atts );
 		}
 		if ( $max_bytes > 0 && strlen( $json ) > $max_bytes ) {
-			return new WP_Error( 'tmsmtp_' . $name . '_message_too_large', sprintf( /* translators: %s: email provider name. */ __( 'The email exceeds %s’s message size limit.', 'titanium-mail-smtp' ), ucfirst( $name ) ), $atts );
+			return new TMSMTP_API_Size_Error( 'tmsmtp_' . $name . '_message_too_large', sprintf( /* translators: %s: email provider name. */ __( 'The email exceeds %s’s message size limit.', 'titanium-mail-smtp' ), ucfirst( $name ) ), $atts );
 		}
 
 		$response = wp_remote_post(
@@ -362,12 +383,12 @@ final class TMSMTP_API_Mailers {
 		return $out;
 	}
 
-	private static function send_sendgrid( $connection, $atts ) {
+	private static function send_sendgrid( $connection, $atts, $include_generated_html ) {
 		$key = trim( (string) ( $connection['sendgrid_api_key'] ?? '' ) );
 		if ( '' === $key ) {
 			return new WP_Error( 'tmsmtp_sendgrid_config', __( 'The SendGrid API key is missing.', 'titanium-mail-smtp' ), $atts );
 		}
-		$parts = self::parts( $connection, $atts );
+		$parts = self::parts( $connection, $atts, $include_generated_html );
 		if ( is_wp_error( $parts ) ) {
 			return $parts;
 		}
@@ -416,12 +437,12 @@ final class TMSMTP_API_Mailers {
 		return self::json_post( 'https://api.sendgrid.com/v3/mail/send', array( 'Authorization' => 'Bearer ' . $key ), $body, $atts, 'sendgrid', 30 * MB_IN_BYTES );
 	}
 
-	private static function send_brevo( $connection, $atts ) {
+	private static function send_brevo( $connection, $atts, $include_generated_html ) {
 		$key = trim( (string) ( $connection['brevo_api_key'] ?? '' ) );
 		if ( '' === $key ) {
 			return new WP_Error( 'tmsmtp_brevo_config', __( 'The Brevo API key is missing.', 'titanium-mail-smtp' ), $atts );
 		}
-		$parts = self::parts( $connection, $atts );
+		$parts = self::parts( $connection, $atts, $include_generated_html );
 		if ( is_wp_error( $parts ) ) {
 			return $parts;
 		}
@@ -482,13 +503,13 @@ final class TMSMTP_API_Mailers {
 		return 1 === preg_match( '/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i', $domain );
 	}
 
-	private static function send_mailgun( $connection, $atts ) {
+	private static function send_mailgun( $connection, $atts, $include_generated_html ) {
 		$key    = trim( (string) ( $connection['mailgun_api_key'] ?? '' ) );
 		$domain = trim( (string) ( $connection['mailgun_domain'] ?? '' ) );
 		if ( '' === $key || ! self::valid_mailgun_domain( $domain ) ) {
 			return new WP_Error( 'tmsmtp_mailgun_config', __( 'A valid Mailgun API key and sending domain are required.', 'titanium-mail-smtp' ), $atts );
 		}
-		$parts = self::parts( $connection, $atts );
+		$parts = self::parts( $connection, $atts, $include_generated_html );
 		if ( is_wp_error( $parts ) ) {
 			return $parts;
 		}
@@ -542,7 +563,7 @@ final class TMSMTP_API_Mailers {
 		}
 		$body .= '--' . $boundary . '--' . $eol;
 		if ( strlen( $body ) > 25 * MB_IN_BYTES ) {
-			return new WP_Error( 'tmsmtp_mailgun_message_too_large', __( 'The email exceeds Mailgun’s message size limit.', 'titanium-mail-smtp' ), $atts );
+			return new TMSMTP_API_Size_Error( 'tmsmtp_mailgun_message_too_large', __( 'The email exceeds Mailgun’s message size limit.', 'titanium-mail-smtp' ), $atts );
 		}
 
 		$base     = 'EU' === strtoupper( (string) ( $connection['mailgun_region'] ?? 'US' ) ) ? 'https://api.eu.mailgun.net' : 'https://api.mailgun.net';
@@ -569,8 +590,8 @@ final class TMSMTP_API_Mailers {
 		return new WP_Error( 'tmsmtp_mailgun', sprintf( /* translators: 1: HTTP status code, 2: response message. */ __( 'Mailgun returned HTTP %1$d: %2$s', 'titanium-mail-smtp' ), $code, wp_strip_all_tags( wp_remote_retrieve_body( $response ) ) ), $atts );
 	}
 
-	private static function raw_mime( $connection, $atts, $provider = 'Amazon SES', $limit = 41943040 ) {
-		$parts = self::parts( $connection, $atts );
+	private static function raw_mime( $connection, $atts, $include_generated_html, $provider = 'Amazon SES', $limit = 41943040 ) {
+		$parts = self::parts( $connection, $atts, $include_generated_html );
 		if ( is_wp_error( $parts ) ) {
 			return $parts;
 		}
@@ -636,7 +657,7 @@ final class TMSMTP_API_Mailers {
 			}
 			$raw = $mail->getSentMIMEMessage();
 			if ( strlen( $raw ) > $limit ) {
-				return new WP_Error( 'tmsmtp_api_message_too_large', sprintf( /* translators: %s: provider name. */ __( 'The email exceeds %s’s message size limit.', 'titanium-mail-smtp' ), $provider ), $atts );
+				return new TMSMTP_API_Size_Error( 'tmsmtp_api_message_too_large', sprintf( /* translators: %s: provider name. */ __( 'The email exceeds %s’s message size limit.', 'titanium-mail-smtp' ), $provider ), $atts );
 			}
 			return $raw;
 		} catch ( Throwable $exception ) {
@@ -709,8 +730,8 @@ final class TMSMTP_API_Mailers {
 		);
 	}
 
-	private static function send_gmail( $connection, $atts ) {
-		$raw = self::raw_mime( $connection, $atts, 'Gmail', 25 * MB_IN_BYTES );
+	private static function send_gmail( $connection, $atts, $include_generated_html ) {
+		$raw = self::raw_mime( $connection, $atts, $include_generated_html, 'Gmail', 25 * MB_IN_BYTES );
 		if ( is_wp_error( $raw ) ) {
 			return $raw;
 		}
@@ -733,8 +754,8 @@ final class TMSMTP_API_Mailers {
 		);
 	}
 
-	private static function send_microsoft( $connection, $atts ) {
-		$parts = self::parts( $connection, $atts );
+	private static function send_microsoft( $connection, $atts, $include_generated_html ) {
+		$parts = self::parts( $connection, $atts, $include_generated_html );
 		if ( is_wp_error( $parts ) ) {
 			return $parts;
 		}
@@ -782,7 +803,7 @@ final class TMSMTP_API_Mailers {
 		}
 		$encoded = base64_encode( $raw );
 		if ( strlen( $encoded ) > self::MICROSOFT_DIRECT_PAYLOAD_BYTES ) {
-			return new WP_Error( 'tmsmtp_microsoft_body_too_large', __( 'The Microsoft 365 message body is too large to create a Graph draft safely.', 'titanium-mail-smtp' ), $atts );
+			return new TMSMTP_API_Size_Error( 'tmsmtp_microsoft_body_too_large', __( 'The Microsoft 365 message body is too large to create a Graph draft safely.', 'titanium-mail-smtp' ), $atts );
 		}
 
 		$draft_response = self::oauth_request_response(
@@ -974,14 +995,14 @@ final class TMSMTP_API_Mailers {
 		return ! is_wp_error( $response );
 	}
 
-	private static function send_amazon_ses( $connection, $atts ) {
+	private static function send_amazon_ses( $connection, $atts, $include_generated_html ) {
 		$access = trim( (string) ( $connection['ses_access_key'] ?? '' ) );
 		$secret = trim( (string) ( $connection['ses_secret_key'] ?? '' ) );
 		$region = trim( (string) ( $connection['ses_region'] ?? '' ) );
 		if ( '' === $access || '' === $secret || ! preg_match( '/^[a-z]{2}(?:-gov)?-[a-z0-9-]+-\d$/', $region ) ) {
 			return new WP_Error( 'tmsmtp_ses_config', __( 'A valid Amazon SES access key, secret key, and region are required.', 'titanium-mail-smtp' ), $atts );
 		}
-		$raw = self::raw_mime( $connection, $atts );
+		$raw = self::raw_mime( $connection, $atts, $include_generated_html );
 		if ( is_wp_error( $raw ) ) {
 			return $raw;
 		}
